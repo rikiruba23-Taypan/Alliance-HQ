@@ -1,0 +1,1618 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alliance HQ — Боевые Калькуляторы (Whiteout Survival)</title>
+<link rel="stylesheet" href="base.css">
+<script src="config.js"></script><script src="hq.js"></script>
+<style>
+    body { font-family: 'Inter', sans-serif; background-color: #060a12; color: #f1f5f9; }
+    .glass-card { background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(14px); border: 1px solid rgba(51, 65, 85, 0.65); }
+    .nav-pill.active { background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%); color: #ffffff; border-color: #38bdf8; box-shadow: 0 4px 16px rgba(2, 132, 199, 0.35); }
+    /* Убираем стрелки у числовых инпутов в таблице Медведя для чистого вида */
+    .no-spin::-webkit-outer-spin-button,
+    .no-spin::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .no-spin { -moz-appearance: textfield; appearance: textfield; }
+  </style>
+<link rel="stylesheet" href="portal.css"></head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 selection:bg-sky-500 selection:text-white">
+
+  <header class="sticky top-0 z-30 bg-slate-925/95 backdrop-blur-md border-b border-slate-800 px-4 py-2.5">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 flex items-center justify-center shadow-md border border-sky-400/30">
+          <i class="fa-solid fa-shield-halved text-white text-sm"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-sm tracking-tight text-white" data-hq-label>Alliance HQ</span>
+            <span id="userRoleBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">Боец</span>
+          </div>
+          <div class="text-[11px] text-slate-400" id="headerUserNick">Боец</div>
+        </div>
+      </div>
+
+      <nav class="flex flex-wrap items-center gap-1.5 text-xs">
+        <a href="index.html" class="nav-pill px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white font-medium flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-id-card text-sky-400"></i>
+          <span>Моя карточка</span>
+        </a>
+        <a href="calculators.html" class="nav-pill active px-3 py-1.5 rounded-xl border border-transparent font-semibold flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-calculator"></i>
+          <span>Калькуляторы</span>
+        </a>
+        <a href="map.html" class="nav-pill px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-sky-500/30 text-sky-200 hover:text-white font-medium flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-map-location-dot text-sky-400"></i>
+          <span>Карта Альянса</span>
+        </a>
+        <a href="ai.html" class="nav-pill px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-indigo-500/40 text-indigo-200 hover:text-white font-medium flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-robot text-indigo-400"></i>
+          <span>ИИ-Советник</span>
+        </a>
+        <a href="roster.html" id="navOfficerRoster" class="hidden nav-pill px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-amber-500/30 text-amber-200 hover:text-white font-semibold flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-users-gear text-amber-400"></i>
+          <span>Таблица Альянса</span>
+        </a>
+        <a href="raids.html" id="navOfficerRaids" class="hidden nav-pill px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-rose-500/30 text-rose-200 hover:text-white font-semibold flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-chess-knight text-rose-400"></i>
+          <span>Штаб Рейдов</span>
+        </a>
+        <a href="guides.html" class="nav-pill px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white font-medium flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-book-open text-emerald-400"></i>
+          <span>Гайды и Герои</span>
+        </a>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button onclick="logoutPortal()" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-rose-950/70 border border-slate-700 text-xs text-slate-300 hover:text-rose-200 transition flex items-center gap-1.5">
+          <i class="fa-solid fa-right-from-bracket text-rose-400"></i>
+          <span>Выйти</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
+
+    <!-- 1. КАЛЬКУЛЯТОР ПРОПОРЦИЙ ОТРЯДА И СБОРА -->
+    <section class="glass-card rounded-3xl p-5 sm:p-7 shadow-xl border border-slate-800 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
+        <div>
+          <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
+            <i class="fa-solid fa-people-group text-amber-400"></i> Калькулятор Пропорций Марша и Сбора
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">Быстрый расчёт точного количества Пехоты, Копейщиков и Стрелков под вашу вместимость.</p>
+        </div>
+        <div class="flex flex-wrap gap-1.5 text-xs">
+          <button type="button" onclick="applyRatioPreset(10, 20, 70)" class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-semibold transition">
+            🐻 Медведь (10 / 20 / 70)
+          </button>
+          <button type="button" onclick="applyRatioPreset(50, 20, 30)" class="px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 font-semibold transition">
+            ⚔️ Штурм (50 / 20 / 30)
+          </button>
+          <button type="button" onclick="applyRatioPreset(60, 20, 20)" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-semibold transition">
+            🛡️ Гарнизон (60 / 20 / 20)
+          </button>
+          <button type="button" onclick="applyRatioPreset(40, 20, 40)" class="px-3 py-1.5 rounded-xl bg-purple-500/15 hover:bg-purple-500/30 border border-purple-500/40 text-purple-300 font-semibold transition">
+            👑 Капитолий (40 / 20 / 40)
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="bg-slate-900/80 p-4 rounded-2xl border border-slate-800 space-y-2">
+          <label class="block text-xs font-semibold text-slate-300">Размер вашего марша / сбора</label>
+          <input id="calcCapInput" type="number" min="1000" step="500" value="150000" oninput="calculateTroopSplit()"
+            class="w-full bg-slate-950 border border-sky-500/50 rounded-xl px-3.5 py-2.5 text-sm font-mono font-bold text-white focus:outline-none" />
+          <div class="flex gap-2 pt-1">
+            <button type="button" onclick="useMyCardCap('march')" class="flex-1 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-sky-300 transition">Мой марш</button>
+            <button type="button" onclick="useMyCardCap('rally')" class="flex-1 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-amber-300 transition">Мой сбор</button>
+          </div>
+        </div>
+
+        <div class="bg-slate-900/80 p-4 rounded-2xl border border-slate-800 space-y-2">
+          <div class="flex justify-between text-xs font-bold text-amber-300">
+            <span>🛡️ Пехота (%)</span>
+            <span id="infPctLabel" class="font-mono">50%</span>
+          </div>
+          <input id="ratioInf" type="number" min="0" max="100" value="50" oninput="calculateTroopSplit()"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-white" />
+          <div class="text-xs text-slate-400">Войск: <b id="resInfCount" class="text-base font-mono text-white">75 000</b></div>
+        </div>
+
+        <div class="bg-slate-900/80 p-4 rounded-2xl border border-slate-800 space-y-2">
+          <div class="flex justify-between text-xs font-bold text-sky-300">
+            <span>⚔️ Копейщики (%)</span>
+            <span id="lanPctLabel" class="font-mono">20%</span>
+          </div>
+          <input id="ratioLan" type="number" min="0" max="100" value="20" oninput="calculateTroopSplit()"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-white" />
+          <div class="text-xs text-slate-400">Войск: <b id="resLanCount" class="text-base font-mono text-white">30 000</b></div>
+        </div>
+
+        <div class="bg-slate-900/80 p-4 rounded-2xl border border-slate-800 space-y-2">
+          <div class="flex justify-between text-xs font-bold text-emerald-300">
+            <span>🏹 Стрелки (%)</span>
+            <span id="mrkPctLabel" class="font-mono">30%</span>
+          </div>
+          <input id="ratioMrk" type="number" min="0" max="100" value="30" oninput="calculateTroopSplit()"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-white" />
+          <div class="text-xs text-slate-400">Войск: <b id="resMrkCount" class="text-base font-mono text-white">45 000</b></div>
+        </div>
+      </div>
+
+      <div id="ratioWarning" class="hidden text-xs text-rose-400 font-semibold bg-rose-950/50 border border-rose-500/40 rounded-xl px-3.5 py-2">
+        Внимание: сумма процентов не равна 100%! Проверьте значения.
+      </div>
+    </section>
+
+    <!-- 2. РАСЧЁТ ВОЙСК НА МЕДВЕДЯ -->
+    <section class="glass-card rounded-3xl p-5 sm:p-7 shadow-xl border border-amber-500/35 space-y-4">
+      <div class="space-y-3 pb-3 border-b border-slate-800">
+        <div>
+          <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
+            <span>🐻</span>
+            <span>Расчёт войск на Медведя</span>
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Введите наличие каждого вида войск — калькулятор разложит их на <b>Свой сбор</b> и походы <b>В чужие</b>, чтобы войска распределились без остатка.
+          </p>
+        </div>
+
+        <!-- Слева: режимы расчёта + Особый марш | Справа: Только заполненные / Копировать / Сброс -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btModeClassicBtn" onclick="setBearCalcMode('classic')"
+              class="px-3.5 py-1.5 rounded-xl border font-bold transition flex items-center gap-1.5 bg-sky-600/25 border-sky-400 text-white">
+              <span>Поровну</span>
+            </button>
+            <button type="button" id="btModeSmartBtn" onclick="setBearCalcMode('smart')"
+              class="px-3.5 py-1.5 rounded-xl border font-bold transition flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-300">
+              <span>🎯</span><span>Умный расчёт (свои %)</span>
+            </button>
+            <button type="button" id="btSpecialToggleBtn" onclick="toggleBearSpecialMarch()"
+              class="px-3.5 py-1.5 rounded-xl border font-bold transition flex items-center gap-1.5 bg-slate-900 hover:bg-purple-950/50 border-slate-700 hover:border-purple-400/60 text-slate-300">
+              <span>⭐</span><span>Особый марш (в топ-рейд)</span>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" id="btOnlyFilledBtn" onclick="toggleBearOnlyFilled()"
+              class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 font-semibold transition flex items-center gap-1.5">
+              <i class="fa-solid fa-filter text-sky-400"></i>
+              <span>Только заполненные</span>
+            </button>
+            <button type="button" onclick="copyBearTroopsCalc()"
+              class="px-3 py-1.5 rounded-xl bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/40 text-sky-200 font-semibold transition flex items-center gap-1.5">
+              <i class="fa-regular fa-copy"></i>
+              <span>Копировать</span>
+            </button>
+            <button type="button" onclick="resetBearTroops()"
+              class="px-3 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/40 text-rose-200 font-semibold transition flex items-center gap-1.5">
+              <i class="fa-solid fa-rotate-left"></i>
+              <span>Сброс</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Панель управления: Маршей доступно + Фильтрация тиров -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 bg-slate-900/80 border border-slate-800 rounded-2xl p-3 text-xs items-center">
+        <div class="md:col-span-3 flex items-center justify-between gap-3 bg-slate-950/90 border border-slate-800 rounded-xl px-3.5 py-2">
+          <label for="bearMarchesSelect" class="font-bold text-amber-300 whitespace-nowrap">Маршей доступно:</label>
+          <select id="bearMarchesSelect" onchange="recalcBearTroops()"
+            class="bg-slate-900 border border-amber-500/50 rounded-lg px-2.5 py-1 font-mono text-sm font-extrabold text-white focus:outline-none focus:border-amber-400">
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6" selected>6</option>
+            <option value="7">7</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-9 flex flex-wrap items-center justify-between gap-2 bg-slate-950/90 border border-slate-800 rounded-xl px-3 py-2 text-[11px]">
+          <div class="flex flex-wrap items-center gap-1">
+            <span class="text-slate-400 font-semibold mr-1">Тиры:</span>
+            <div id="btTierFilterBar" class="flex flex-wrap items-center gap-1"></div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0 font-mono">
+            <button type="button" onclick="setBearTierGroup('low')" class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-[10px] text-sky-300 transition">Т1–Т6</button>
+            <button type="button" onclick="setBearTierGroup('normal')" class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-[10px] text-amber-300 transition">Т7–Т10</button>
+            <button type="button" onclick="setBearTierGroup('crystal')" class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-[10px] text-rose-300 transition">К1–К5</button>
+            <button type="button" onclick="setBearTierGroup('all')" class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-[10px] text-white transition">Все</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Настройка «⭐ Особого марша» (видна при включении в обоих режимах) -->
+      <div id="bearSpecialSettings" class="hidden bg-purple-950/25 border border-purple-500/45 rounded-2xl p-3.5 space-y-3 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-0.5">
+            <div class="font-extrabold text-purple-200 flex items-center gap-1.5">
+              <span>⭐</span><span>Особый марш (усиленный вход в рейд топ-лидера)</span>
+            </div>
+            <p class="text-[11px] text-slate-400">Забирает лучшие тиры (К5 → Т1) под свой лимит. В «Умном расчёте» можно задать ему 1-й приоритет выше «Своего» сбора.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="btSpecialCapInput" class="font-semibold text-purple-300">Лимит «Особого»:</label>
+            <input id="btSpecialCapInput" type="number" min="1000" step="500" value="150000" oninput="recalcBearTroops()"
+              class="w-32 bg-slate-950 border border-purple-500/50 focus:border-purple-400 rounded-lg px-2.5 py-1.5 font-mono text-sm font-bold text-white focus:outline-none" />
+            <div class="flex items-center gap-1 font-mono text-[10px]">
+              <button type="button" onclick="syncBearSpecialCapToOwn()" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 transition">=Свой</button>
+              <button type="button" onclick="applyBearSpecialBuff(10)" class="px-2 py-1 rounded-lg bg-purple-900/50 hover:bg-purple-800/60 border border-purple-500/40 text-purple-200 transition" title="Лимит «Своего» +10% (бафф)">+10%</button>
+              <button type="button" onclick="applyBearSpecialBuff(20)" class="px-2 py-1 rounded-lg bg-purple-900/50 hover:bg-purple-800/60 border border-purple-500/40 text-purple-200 transition" title="Лимит «Своего» +20% (бафф)">+20%</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Приоритет набора по порядку клика -->
+        <div class="pt-3 border-t border-purple-500/25 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-bold text-purple-200">Приоритет набора (по порядку клика):</span>
+              <span id="btSpecialOrderSummary" class="font-mono text-[11px] px-2 py-0.5 rounded-lg bg-slate-950/90 border border-slate-700/80 text-slate-400">
+                По умолчанию (пропорции / тиры)
+              </span>
+            </div>
+            <button type="button" id="btSpecialOrderResetBtn" onclick="resetBearSpecialOrder()"
+              class="hidden px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-rose-950/70 border border-slate-700 hover:border-rose-400/50 text-[11px] font-semibold text-slate-300 hover:text-rose-200 transition">
+              <i class="fa-solid fa-rotate-left mr-1"></i>Сброс порядка
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <button type="button" id="btSpecOrdBtn_inf" onclick="toggleBearSpecialOrder('inf')"
+              class="px-3 py-2 rounded-xl border text-left transition flex items-center justify-between gap-2 bg-slate-950/85 border-slate-700 hover:border-amber-400/60 text-slate-200">
+              <span class="font-bold flex items-center gap-1.5"><span>🛡️</span><span>Пехота</span></span>
+              <span id="btSpecOrdLbl_inf" class="font-mono text-[10px] px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-slate-400">+ 1 • Макс</span>
+            </button>
+
+            <button type="button" id="btSpecOrdBtn_lan" onclick="toggleBearSpecialOrder('lan')"
+              class="px-3 py-2 rounded-xl border text-left transition flex items-center justify-between gap-2 bg-slate-950/85 border-slate-700 hover:border-sky-400/60 text-slate-200">
+              <span class="font-bold flex items-center gap-1.5"><span>⚔️</span><span>Копейщики</span></span>
+              <span id="btSpecOrdLbl_lan" class="font-mono text-[10px] px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-slate-400">+ 1 • Макс</span>
+            </button>
+
+            <button type="button" id="btSpecOrdBtn_mrk" onclick="toggleBearSpecialOrder('mrk')"
+              class="px-3 py-2 rounded-xl border text-left transition flex items-center justify-between gap-2 bg-slate-950/85 border-slate-700 hover:border-emerald-400/60 text-slate-200">
+              <span class="font-bold flex items-center gap-1.5"><span>🏹</span><span>Стрелки</span></span>
+              <span id="btSpecOrdLbl_mrk" class="font-mono text-[10px] px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-slate-400">+ 1 • Макс</span>
+            </button>
+          </div>
+
+          <div class="text-[10px] text-slate-400">
+            Нажимайте по очереди: <b>1-я кнопка</b> заберёт максимум этого класса, <b>2-я</b> — максимум из оставшегося лимита, <b>3-я</b> — добор остатка. Невыбранные классы в особый марш не попадут.
+          </div>
+        </div>
+      </div>
+
+      <!-- Настройки «Умного расчёта на Медведя» -->
+      <div id="bearSmartSettings" class="hidden bg-emerald-950/20 border border-emerald-500/35 rounded-2xl p-4 space-y-3.5 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-800/80">
+          <div class="font-bold text-emerald-300 flex items-center gap-1.5">
+            <i class="fa-solid fa-sliders"></i>
+            <span>Ручная настройка пропорций (максимум ровно 100%)</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="applyBearSmartPreset(10, 10, 80)" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-emerald-900/50 border border-slate-700 hover:border-emerald-400/60 font-mono text-[11px] text-emerald-200 transition">10/10/80</button>
+            <button type="button" onclick="applyBearSmartPreset(10, 20, 70)" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-emerald-900/50 border border-slate-700 hover:border-emerald-400/60 font-mono text-[11px] text-emerald-200 transition">10/20/70</button>
+            <button type="button" onclick="applyBearSmartPreset(5, 15, 80)" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-emerald-900/50 border border-slate-700 hover:border-emerald-400/60 font-mono text-[11px] text-emerald-200 transition">5/15/80</button>
+            <button type="button" onclick="applyBearSmartPreset(10, 40, 50)" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-sky-900/50 border border-slate-700 hover:border-sky-400/60 font-mono text-[11px] text-sky-200 transition">10/40/50</button>
+            <button type="button" onclick="applyBearSmartPreset(0, 0, 0)" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-rose-950/60 border border-slate-700 hover:border-rose-400/50 font-mono text-[11px] text-slate-300 transition" title="Обнулить проценты, чтобы ввести свои с нуля">0/0/0</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+          <div class="lg:col-span-3 bg-slate-950/90 border border-slate-800 rounded-xl p-3 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label for="btOwnCapInput" class="font-semibold text-amber-300">Лимит «Свой» марш</label>
+              <button type="button" onclick="fillBearCapsFromCard()" class="text-[10px] text-sky-400 hover:underline">Из карточки</button>
+            </div>
+            <input id="btOwnCapInput" type="number" min="1000" step="500" value="150000" oninput="recalcBearTroops()"
+              class="w-full bg-slate-900 border border-amber-500/40 focus:border-amber-400 rounded-lg px-2.5 py-1.5 font-mono text-sm font-bold text-white focus:outline-none" />
+          </div>
+
+          <div class="lg:col-span-3 bg-slate-950/90 border border-slate-800 rounded-xl p-3 space-y-1.5">
+            <div class="flex items-center justify-between gap-1">
+              <label for="btOtherCapInput" class="font-semibold text-sky-300">Лимит «В чужие»</label>
+              <div class="flex gap-1">
+                <button type="button" onclick="setBearOtherCap(90000)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-mono text-slate-300">90k</button>
+                <button type="button" onclick="syncBearOtherCapToOwn()" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-sky-300">=Свой</button>
+              </div>
+            </div>
+            <input id="btOtherCapInput" type="number" min="1000" step="500" value="150000" oninput="recalcBearTroops()"
+              class="w-full bg-slate-900 border border-sky-500/40 focus:border-sky-400 rounded-lg px-2.5 py-1.5 font-mono text-sm font-bold text-white focus:outline-none" />
+          </div>
+
+          <div class="lg:col-span-4 bg-slate-950/90 border border-slate-800 rounded-xl p-3 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold text-slate-300">Пех / Коп / Стр (%)</span>
+              <span id="btPctSumBadge" class="font-mono text-[10px] px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-bold">✓ 100%</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <div class="space-y-0.5">
+                <div class="text-[9px] font-mono text-amber-300 text-center">🛡️ Пех %</div>
+                <input id="btInfPct" type="number" min="0" max="100" value="10" oninput="onBearPctInput('inf')"
+                  class="no-spin w-full bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-lg px-1.5 py-1 font-mono text-sm font-bold text-amber-300 text-center focus:outline-none" />
+              </div>
+              <div class="space-y-0.5">
+                <div class="text-[9px] font-mono text-sky-300 text-center">⚔️ Коп %</div>
+                <input id="btLanPct" type="number" min="0" max="100" value="10" oninput="onBearPctInput('lan')"
+                  class="no-spin w-full bg-slate-900 border border-slate-700 focus:border-sky-400 rounded-lg px-1.5 py-1 font-mono text-sm font-bold text-sky-300 text-center focus:outline-none" />
+              </div>
+              <div class="space-y-0.5">
+                <div class="text-[9px] font-mono text-emerald-300 text-center">🏹 Стр %</div>
+                <input id="btMrkPct" type="number" min="0" max="100" value="80" oninput="onBearPctInput('mrk')"
+                  class="no-spin w-full bg-slate-900 border border-slate-700 focus:border-emerald-400 rounded-lg px-1.5 py-1 font-mono text-sm font-bold text-emerald-300 text-center focus:outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-2 bg-slate-950/90 border border-slate-800 rounded-xl p-3 space-y-1.5">
+            <label for="btPrioritySelect" class="block font-semibold text-slate-300">Приоритет топ-войск</label>
+            <select id="btPrioritySelect" onchange="recalcBearTroops()"
+              class="w-full bg-slate-900 border border-slate-700 focus:border-emerald-400 rounded-lg px-2 py-1.5 text-[11px] text-white focus:outline-none">
+              <option value="even" selected>⚖️ Равномерно</option>
+              <option value="own">👑 Сначала «Свой»</option>
+              <option id="btPrioritySpecialOpt" value="special" class="hidden">⭐ Сначала «Особый»</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Компактная 2-колоночная раскладка: слева плотная таблица, справа итоги -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+        <!-- Левая колонка: компактная таблица -->
+        <div class="lg:col-span-8 space-y-2.5 min-w-0">
+          <div class="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-950/70">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-900/95 border-b border-slate-800 text-slate-300 font-mono uppercase text-[10px]">
+                  <th class="py-2 px-2.5 w-28 sm:w-32">Всего:</th>
+                  <th class="py-2 px-2">Боец</th>
+                  <th class="bt-special-col hidden py-2 px-2 text-right w-20 sm:w-24 text-purple-300">⭐ Особый</th>
+                  <th class="py-2 px-2 text-right w-20 sm:w-24 text-amber-300">Свой</th>
+                  <th class="py-2 px-2.5 text-right w-20 sm:w-24 text-sky-300">В чужие</th>
+                </tr>
+              </thead>
+              <tbody id="bearTroopsTbody" class="divide-y divide-slate-800/60"></tbody>
+              <tfoot>
+                <tr class="bg-rose-950/45 border-t-2 border-amber-500/40 font-mono text-xs font-extrabold">
+                  <td class="py-2 px-2.5 text-white" id="btSumTotal">0</td>
+                  <td class="py-2 px-2 text-amber-300 uppercase tracking-wider">ИТОГО:</td>
+                  <td class="bt-special-col hidden py-2 px-2 text-right text-purple-300" id="btSumSpecial">0</td>
+                  <td class="py-2 px-2 text-right text-amber-300" id="btSumOwn">0</td>
+                  <td class="py-2 px-2.5 text-right text-sky-300" id="btSumOther">0</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- Правая колонка: закреплённая сводка по маршам и остатку -->
+        <div class="lg:col-span-4 lg:sticky lg:top-20 space-y-2.5">
+          <div id="btSummaryCards" class="space-y-2.5 text-xs font-mono">
+            <div id="btSpecialSummaryCard" class="hidden bg-purple-950/35 border border-purple-500/50 rounded-2xl p-3.5 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-purple-300 font-bold">⭐ Особый марш</span>
+                <span id="btSpecialSummaryTotal" class="text-sm font-extrabold text-white">0</span>
+              </div>
+              <div id="btSpecialSummarySplit" class="text-[11px] text-purple-100/90 leading-relaxed">—</div>
+            </div>
+
+            <div class="bg-slate-900/90 border border-amber-500/35 rounded-2xl p-3.5 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-amber-300 font-bold">👑 Свой сбор</span>
+                <span id="btOwnSummaryTotal" class="text-sm font-extrabold text-white">0</span>
+              </div>
+              <div id="btOwnSummarySplit" class="text-[11px] text-slate-300 leading-relaxed">Введите войска слева для расчёта</div>
+            </div>
+
+            <div class="bg-slate-900/90 border border-sky-500/35 rounded-2xl p-3.5 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-sky-300 font-bold">🤝 В чужие (<span id="btOtherMultLabel">×6</span>)</span>
+                <span id="btOtherSummaryTotal" class="text-sm font-extrabold text-white">0</span>
+              </div>
+              <div id="btOtherSummarySplit" class="text-[11px] text-slate-300 leading-relaxed">—</div>
+            </div>
+
+            <div class="bg-slate-900/90 border border-slate-700/80 rounded-2xl p-3.5 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-slate-400 font-bold">🏠 Остаётся дома</span>
+                <span id="btLeftoverTotal" class="text-sm font-extrabold text-slate-200">0</span>
+              </div>
+              <div id="btLeftoverSplit" class="text-[11px] text-slate-400 leading-relaxed">Все войска задействованы</div>
+            </div>
+          </div>
+
+          <div id="btCapHint" class="hidden rounded-2xl px-3.5 py-2.5 text-[11px] font-mono leading-relaxed border"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 3. КАЛЬКУЛЯТОР УСКОРЕНИЙ И КАЛЬКУЛЯТОР ОСКОЛКОВ ГЕРОЯ -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+      <section class="glass-card rounded-3xl p-5 sm:p-6 shadow-xl border border-slate-800 space-y-4">
+        <div class="pb-3 border-b border-slate-800">
+          <h2 class="text-base font-extrabold text-white flex items-center gap-2">
+            <i class="fa-solid fa-stopwatch text-sky-400"></i> Подсчёт запаса ускорений
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">Укажите количество ваших ускорений для расчёта общего времени в днях и часах.</p>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+          <div>
+            <label class="block text-slate-400 mb-1">По 1 минуте</label>
+            <input id="spd1m" type="number" min="0" value="0" oninput="calcSpeedups()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 font-mono text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">По 5 минут</label>
+            <input id="spd5m" type="number" min="0" value="0" oninput="calcSpeedups()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 font-mono text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">По 15 минут</label>
+            <input id="spd15m" type="number" min="0" value="0" oninput="calcSpeedups()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 font-mono text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">По 60 минут (1 ч)</label>
+            <input id="spd60m" type="number" min="0" value="0" oninput="calcSpeedups()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 font-mono text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">По 3 часа</label>
+            <input id="spd3h" type="number" min="0" value="0" oninput="calcSpeedups()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 font-mono text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">По 8 часов</label>
+            <input id="spd8h" type="number" min="0" value="0" oninput="calcSpeedups()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 font-mono text-white" />
+          </div>
+        </div>
+
+        <div class="bg-slate-900/90 border border-sky-500/30 rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <div class="text-xs text-slate-400">Итоговый запас времени:</div>
+            <div id="spdTotalText" class="text-lg font-extrabold font-mono text-sky-300 mt-0.5">0 дн. 0 ч. 0 мин.</div>
+          </div>
+          <div class="text-right font-mono text-xs text-slate-400">
+            <div>Всего минут:</div>
+            <div id="spdTotalMinutes" class="text-white font-bold">0</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="glass-card rounded-3xl p-5 sm:p-6 shadow-xl border border-slate-800 space-y-4">
+        <div class="pb-3 border-b border-slate-800">
+          <h2 class="text-base font-extrabold text-white flex items-center gap-2">
+            <i class="fa-solid fa-star text-amber-400"></i> Калькулятор Осколков Героя
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">Расчёт необходимого числа фрагментов между звёздами (всего на 5★ требуется 1065 осколков).</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          <div class="bg-slate-900/80 p-3.5 rounded-2xl border border-slate-800 space-y-2">
+            <div class="font-bold text-slate-300">Текущая прокачка героя</div>
+            <select id="shardFromStar" onchange="calcHeroShards()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 font-mono text-amber-300">
+              <option value="0">0★ (Только открыт — 0 оск.)</option>
+              <option value="1">1★ полная (10 оск.)</option>
+              <option value="2">2★ полные (50 оск.)</option>
+              <option value="3">3★ полные (165 оск.)</option>
+              <option value="4" selected>4★ полные (465 оск.)</option>
+            </select>
+          </div>
+
+          <div class="bg-slate-900/80 p-3.5 rounded-2xl border border-slate-800 space-y-2">
+            <div class="font-bold text-slate-300">Желаемая цель</div>
+            <select id="shardToStar" onchange="calcHeroShards()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 font-mono text-emerald-300">
+              <option value="1">1★ полная</option>
+              <option value="2">2★ полные</option>
+              <option value="3">3★ полные</option>
+              <option value="4">4★ полные (открывает 5 ур. навыков)</option>
+              <option value="5" selected>5★ полные (Максимум)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="bg-slate-900/90 border border-amber-500/30 rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <div class="text-xs text-slate-400">Требуется осколков для апа:</div>
+            <div id="shardNeededResult" class="text-xl font-extrabold font-mono text-amber-300 mt-0.5">600 шт.</div>
+          </div>
+          <div class="text-right text-[11px] font-mono text-slate-400 space-y-0.5">
+            <div>1★: 10 | 2★: +40</div>
+            <div>3★: +115 | 4★: +300 | 5★: +600</div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+  </main>
+
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 bg-slate-900 border border-sky-500/50 text-sky-200 text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xl opacity-0 transition-opacity pointer-events-none">
+    Скопировано!
+  </div>
+
+  <script>
+    const API_URL = 'hq:registry';
+    const BEAR_CALC_STORAGE_KEY = 'harmony_bear_troops_calc_v1';
+    let sessionCard = null;
+    let bearOnlyFilled = false;
+    let bearCalcMode = 'classic'; // 'classic' | 'smart'
+    let bearSpecialEnabled = false;
+    let bearSpecialOrder = []; // Порядок клика для «Особого марша», напр. ['lan', 'mrk', 'inf']
+    let hasSavedBearState = false;
+    let hasSavedBearCaps = false;
+    let pctCapFlashTimer = null;
+
+    // Игровая палитра тиров: Т1–Т2 серые, Т3–Т4 зелёные, Т5–Т6 синие, Т7–Т8 фиолетовые, Т9–Т10 оранжево-золотые, К1–К5 огненно-красные
+    const BEAR_TIER_STYLES = {
+      'К5':  { row: 'bg-red-950/55 border-l-4 border-l-red-500',          name: 'text-rose-200',    btnOn: 'bg-red-500/30 border-red-400 text-rose-100 font-bold',          btnOff: 'bg-slate-950 border-red-500/35 text-rose-300/70 hover:border-red-400 hover:text-rose-200' },
+      'К4':  { row: 'bg-red-950/45 border-l-4 border-l-red-500/90',       name: 'text-rose-200',    btnOn: 'bg-red-500/30 border-red-400 text-rose-100 font-bold',          btnOff: 'bg-slate-950 border-red-500/35 text-rose-300/70 hover:border-red-400 hover:text-rose-200' },
+      'К3':  { row: 'bg-rose-950/45 border-l-4 border-l-rose-500',        name: 'text-rose-200',    btnOn: 'bg-rose-500/30 border-rose-400 text-rose-100 font-bold',        btnOff: 'bg-slate-950 border-rose-500/35 text-rose-300/70 hover:border-rose-400 hover:text-rose-200' },
+      'К2':  { row: 'bg-rose-950/35 border-l-4 border-l-rose-500/80',     name: 'text-rose-200',    btnOn: 'bg-rose-500/30 border-rose-400 text-rose-100 font-bold',        btnOff: 'bg-slate-950 border-rose-500/35 text-rose-300/70 hover:border-rose-400 hover:text-rose-200' },
+      'К1':  { row: 'bg-rose-950/25 border-l-4 border-l-rose-400/75',     name: 'text-rose-200',    btnOn: 'bg-rose-500/30 border-rose-400 text-rose-100 font-bold',        btnOff: 'bg-slate-950 border-rose-500/35 text-rose-300/70 hover:border-rose-400 hover:text-rose-200' },
+
+      'Т10': { row: 'bg-amber-950/45 border-l-4 border-l-amber-400',      name: 'text-amber-200',   btnOn: 'bg-amber-500/30 border-amber-400 text-amber-100 font-bold',     btnOff: 'bg-slate-950 border-amber-500/35 text-amber-300/70 hover:border-amber-400 hover:text-amber-200' },
+      'Т9':  { row: 'bg-orange-950/35 border-l-4 border-l-orange-400',    name: 'text-amber-200',   btnOn: 'bg-orange-500/30 border-orange-400 text-amber-100 font-bold',   btnOff: 'bg-slate-950 border-orange-500/35 text-amber-300/70 hover:border-orange-400 hover:text-amber-200' },
+
+      'Т8':  { row: 'bg-purple-950/45 border-l-4 border-l-purple-400',    name: 'text-purple-200',  btnOn: 'bg-purple-500/30 border-purple-400 text-purple-100 font-bold',  btnOff: 'bg-slate-950 border-purple-500/35 text-purple-300/70 hover:border-purple-400 hover:text-purple-200' },
+      'Т7':  { row: 'bg-purple-950/30 border-l-4 border-l-purple-400/80', name: 'text-purple-200',  btnOn: 'bg-purple-500/30 border-purple-400 text-purple-100 font-bold',  btnOff: 'bg-slate-950 border-purple-500/35 text-purple-300/70 hover:border-purple-400 hover:text-purple-200' },
+
+      'Т6':  { row: 'bg-sky-950/45 border-l-4 border-l-sky-400',          name: 'text-sky-200',     btnOn: 'bg-sky-500/30 border-sky-400 text-sky-100 font-bold',           btnOff: 'bg-slate-950 border-sky-500/35 text-sky-300/70 hover:border-sky-400 hover:text-sky-200' },
+      'Т5':  { row: 'bg-sky-950/30 border-l-4 border-l-sky-400/80',       name: 'text-sky-200',     btnOn: 'bg-sky-500/30 border-sky-400 text-sky-100 font-bold',           btnOff: 'bg-slate-950 border-sky-500/35 text-sky-300/70 hover:border-sky-400 hover:text-sky-200' },
+
+      'Т4':  { row: 'bg-emerald-950/45 border-l-4 border-l-emerald-400',  name: 'text-emerald-200', btnOn: 'bg-emerald-500/30 border-emerald-400 text-emerald-100 font-bold', btnOff: 'bg-slate-950 border-emerald-500/35 text-emerald-300/70 hover:border-emerald-400 hover:text-emerald-200' },
+      'Т3':  { row: 'bg-emerald-950/30 border-l-4 border-l-emerald-400/80', name: 'text-emerald-200', btnOn: 'bg-emerald-500/30 border-emerald-400 text-emerald-100 font-bold', btnOff: 'bg-slate-950 border-emerald-500/35 text-emerald-300/70 hover:border-emerald-400 hover:text-emerald-200' },
+
+      'Т2':  { row: 'bg-slate-800/50 border-l-4 border-l-slate-400',      name: 'text-slate-300',   btnOn: 'bg-slate-600/45 border-slate-400 text-slate-100 font-bold',     btnOff: 'bg-slate-950 border-slate-700 text-slate-400/80 hover:border-slate-500 hover:text-slate-200' },
+      'Т1':  { row: 'bg-slate-800/35 border-l-4 border-l-slate-500',      name: 'text-slate-300',   btnOn: 'bg-slate-600/45 border-slate-400 text-slate-100 font-bold',     btnOff: 'bg-slate-950 border-slate-700 text-slate-400/80 hover:border-slate-500 hover:text-slate-200' }
+    };
+
+    const BEAR_TROOP_ROWS = [
+      { id: 'k5_inf',  cls: 'inf', tier: 'К5',  icon: '🛡️', name: 'Огненный пехотинец (К5)',    borderTop: 'border-t-2 border-slate-700/90' },
+      { id: 'k5_lan',  cls: 'lan', tier: 'К5',  icon: '⚔️', name: 'Огненный копейщик (К5)',     borderTop: '' },
+      { id: 'k5_mrk',  cls: 'mrk', tier: 'К5',  icon: '🏹', name: 'Огненный стрелок (К5)',      borderTop: '' },
+
+      { id: 'k4_inf',  cls: 'inf', tier: 'К4',  icon: '🛡️', name: 'Огненный пехотинец (К4)',    borderTop: 'border-t-2 border-slate-700/90' },
+      { id: 'k4_lan',  cls: 'lan', tier: 'К4',  icon: '⚔️', name: 'Огненный копейщик (К4)',     borderTop: '' },
+      { id: 'k4_mrk',  cls: 'mrk', tier: 'К4',  icon: '🏹', name: 'Огненный стрелок (К4)',      borderTop: '' },
+
+      { id: 'k3_inf',  cls: 'inf', tier: 'К3',  icon: '🛡️', name: 'Огненный пехотинец (К3)',    borderTop: 'border-t-2 border-slate-700/90' },
+      { id: 'k3_lan',  cls: 'lan', tier: 'К3',  icon: '⚔️', name: 'Огненный копейщик (К3)',     borderTop: '' },
+      { id: 'k3_mrk',  cls: 'mrk', tier: 'К3',  icon: '🏹', name: 'Огненный стрелок (К3)',      borderTop: '' },
+
+      { id: 'k2_inf',  cls: 'inf', tier: 'К2',  icon: '🛡️', name: 'Огненный пехотинец (К2)',    borderTop: 'border-t-2 border-slate-700/90' },
+      { id: 'k2_lan',  cls: 'lan', tier: 'К2',  icon: '⚔️', name: 'Огненный копейщик (К2)',     borderTop: '' },
+      { id: 'k2_mrk',  cls: 'mrk', tier: 'К2',  icon: '🏹', name: 'Огненный стрелок (К2)',      borderTop: '' },
+
+      { id: 'k1_inf',  cls: 'inf', tier: 'К1',  icon: '🛡️', name: 'Огненный пехотинец (К1)',    borderTop: 'border-t-2 border-slate-700/90' },
+      { id: 'k1_lan',  cls: 'lan', tier: 'К1',  icon: '⚔️', name: 'Огненный копейщик (К1)',     borderTop: '' },
+      { id: 'k1_mrk',  cls: 'mrk', tier: 'К1',  icon: '🏹', name: 'Огненный стрелок (К1)',      borderTop: '' },
+
+      { id: 't10_inf', cls: 'inf', tier: 'Т10', icon: '🛡️', name: 'Непобедимый пехотинец (Т10)', borderTop: 'border-t-2 border-slate-700/90' },
+      { id: 't10_lan', cls: 'lan', tier: 'Т10', icon: '⚔️', name: 'Непобедимый копейщик (Т10)',  borderTop: '' },
+      { id: 't10_mrk', cls: 'mrk', tier: 'Т10', icon: '🏹', name: 'Непобедимый стрелок (Т10)',   borderTop: '' },
+
+      { id: 't9_inf',  cls: 'inf', tier: 'Т9',  icon: '🛡️', name: 'Выдающийся пехотинец (Т9)',  borderTop: 'border-t-2 border-slate-700/90' },
+      { id: 't9_lan',  cls: 'lan', tier: 'Т9',  icon: '⚔️', name: 'Выдающийся копейщик (Т9)',   borderTop: '' },
+      { id: 't9_mrk',  cls: 'mrk', tier: 'Т9',  icon: '🏹', name: 'Выдающийся стрелок (Т9)',    borderTop: '' },
+
+      { id: 't8_inf',  cls: 'inf', tier: 'Т8',  icon: '🛡️', name: 'Элитный пехотинец (Т8)',     borderTop: 'border-t-2 border-slate-700/90' },
+      { id: 't8_lan',  cls: 'lan', tier: 'Т8',  icon: '⚔️', name: 'Элитный копейщик (Т8)',      borderTop: '' },
+      { id: 't8_mrk',  cls: 'mrk', tier: 'Т8',  icon: '🏹', name: 'Элитный стрелок (Т8)',       borderTop: '' },
+
+      { id: 't7_inf',  cls: 'inf', tier: 'Т7',  icon: '🛡️', name: 'Бесстрашный пехотинец (Т7)', borderTop: 'border-t-2 border-slate-700/90' },
+      { id: 't7_lan',  cls: 'lan', tier: 'Т7',  icon: '⚔️', name: 'Бесстрашный копейщик (Т7)',  borderTop: '' },
+      { id: 't7_mrk',  cls: 'mrk', tier: 'Т7',  icon: '🏹', name: 'Бесстрашный стрелок (Т7)',   borderTop: '' },
+
+      { id: 't6_inf',  cls: 'inf', tier: 'Т6',  icon: '🛡️', name: 'Пехотинец (Т6)',             borderTop: 'border-t-2 border-slate-700/90' },
+      { id: 't6_lan',  cls: 'lan', tier: 'Т6',  icon: '⚔️', name: 'Копейщик (Т6)',              borderTop: '' },
+      { id: 't6_mrk',  cls: 'mrk', tier: 'Т6',  icon: '🏹', name: 'Стрелок (Т6)',               borderTop: '' },
+
+      { id: 't5_inf',  cls: 'inf', tier: 'Т5',  icon: '🛡️', name: 'Пехотинец (Т5)',             borderTop: 'border-t-2 border-slate-700/90' },
+      { id: 't5_lan',  cls: 'lan', tier: 'Т5',  icon: '⚔️', name: 'Копейщик (Т5)',              borderTop: '' },
+      { id: 't5_mrk',  cls: 'mrk', tier: 'Т5',  icon: '🏹', name: 'Стрелок (Т5)',               borderTop: '' },
+
+      { id: 't4_inf',  cls: 'inf', tier: 'Т4',  icon: '🛡️', name: 'Пехотинец (Т4)',             borderTop: 'border-t-2 border-slate-700/90' },
+      { id: 't4_lan',  cls: 'lan', tier: 'Т4',  icon: '⚔️', name: 'Копейщик (Т4)',              borderTop: '' },
+      { id: 't4_mrk',  cls: 'mrk', tier: 'Т4',  icon: '🏹', name: 'Стрелок (Т4)',               borderTop: '' },
+
+      { id: 't3_inf',  cls: 'inf', tier: 'Т3',  icon: '🛡️', name: 'Пехотинец (Т3)',             borderTop: 'border-t-2 border-slate-700/90' },
+      { id: 't3_lan',  cls: 'lan', tier: 'Т3',  icon: '⚔️', name: 'Копейщик (Т3)',              borderTop: '' },
+      { id: 't3_mrk',  cls: 'mrk', tier: 'Т3',  icon: '🏹', name: 'Стрелок (Т3)',               borderTop: '' },
+
+      { id: 't2_inf',  cls: 'inf', tier: 'Т2',  icon: '🛡️', name: 'Пехотинец (Т2)',             borderTop: 'border-t-2 border-slate-700/90' },
+      { id: 't2_lan',  cls: 'lan', tier: 'Т2',  icon: '⚔️', name: 'Копейщик (Т2)',              borderTop: '' },
+      { id: 't2_mrk',  cls: 'mrk', tier: 'Т2',  icon: '🏹', name: 'Стрелок (Т2)',               borderTop: '' },
+
+      { id: 't1_inf',  cls: 'inf', tier: 'Т1',  icon: '🛡️', name: 'Пехотинец (Т1)',             borderTop: 'border-t-2 border-slate-700/90' },
+      { id: 't1_lan',  cls: 'lan', tier: 'Т1',  icon: '⚔️', name: 'Копейщик (Т1)',              borderTop: '' },
+      { id: 't1_mrk',  cls: 'mrk', tier: 'Т1',  icon: '🏹', name: 'Стрелок (Т1)',               borderTop: '' }
+    ];
+
+    function showToast(msg) {
+      const el = document.getElementById('toastBanner');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      setTimeout(() => el.classList.add('opacity-0'), 2200);
+    }
+
+    function getStoredPasscode() {
+      return HQ.session.getItem('harmony_passcode') || HQ.local.getItem('harmony_passcode') || '';
+    }
+
+    const BEAR_ALL_TIERS = ['К5', 'К4', 'К3', 'К2', 'К1', 'Т10', 'Т9', 'Т8', 'Т7', 'Т6', 'Т5', 'Т4', 'Т3', 'Т2', 'Т1'];
+    let bearVisibleTiers = new Set(['Т10', 'Т9', 'Т8', 'Т7']);
+
+    function renderBearTierFilterBar() {
+      const bar = document.getElementById('btTierFilterBar');
+      if (!bar) return;
+
+      const filledTiers = new Set();
+      BEAR_TROOP_ROWS.forEach(r => {
+        const inp = document.getElementById('btIn_' + r.id);
+        if (inp && Number(inp.value) > 0) filledTiers.add(r.tier);
+      });
+
+      bar.innerHTML = BEAR_ALL_TIERS.map(t => {
+        const isOn = bearVisibleTiers.has(t);
+        const hasData = filledTiers.has(t);
+        const st = BEAR_TIER_STYLES[t] || BEAR_TIER_STYLES['Т1'];
+        const dot = hasData ? '<span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 ml-1"></span>' : '';
+
+        return `
+          <button type="button" onclick="toggleBearTier('${t}')"
+            class="px-2 py-0.5 rounded-md border font-mono text-[10px] transition flex items-center ${isOn ? st.btnOn : st.btnOff}">
+            <span>${t}</span>${dot}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function toggleBearTier(tier) {
+      if (bearVisibleTiers.has(tier)) {
+        if (bearVisibleTiers.size > 1) bearVisibleTiers.delete(tier);
+      } else {
+        bearVisibleTiers.add(tier);
+      }
+      renderBearTierFilterBar();
+      recalcBearTroops();
+    }
+
+    function setBearTierGroup(group) {
+      if (group === 'all') bearVisibleTiers = new Set(BEAR_ALL_TIERS);
+      else if (group === 'crystal') bearVisibleTiers = new Set(['К5', 'К4', 'К3', 'К2', 'К1']);
+      else if (group === 'low') bearVisibleTiers = new Set(['Т6', 'Т5', 'Т4', 'Т3', 'Т2', 'Т1']);
+      else bearVisibleTiers = new Set(['Т10', 'Т9', 'Т8', 'Т7']);
+      renderBearTierFilterBar();
+      recalcBearTroops();
+    }
+
+    function renderBearTroopTable() {
+      const tbody = document.getElementById('bearTroopsTbody');
+      if (!tbody) return;
+
+      tbody.innerHTML = BEAR_TROOP_ROWS.map(r => {
+        const st = BEAR_TIER_STYLES[r.tier] || BEAR_TIER_STYLES['Т1'];
+        return `
+        <tr id="btRow_${r.id}" class="${st.row} ${r.borderTop} hover:brightness-125 transition">
+          <td class="py-1 px-2">
+            <input id="btIn_${r.id}" type="number" min="0" step="1" placeholder="—"
+              oninput="recalcBearTroops()"
+              class="no-spin w-full bg-slate-950/90 border border-slate-700/80 focus:border-sky-400 rounded-md px-2 py-0.5 text-xs font-mono font-bold text-white placeholder-slate-600 focus:outline-none transition" />
+          </td>
+          <td class="py-1 px-2 text-[11px] sm:text-xs font-semibold ${st.name} whitespace-nowrap">
+            <span class="mr-1">${r.icon}</span><span>${r.name}</span>
+          </td>
+          <td id="btSpec_${r.id}" class="bt-special-col ${bearSpecialEnabled ? '' : 'hidden'} py-1 px-2 text-right font-mono text-xs font-bold text-purple-300">—</td>
+          <td id="btOwn_${r.id}" class="py-1 px-2 text-right font-mono text-xs font-bold text-amber-300">—</td>
+          <td id="btOther_${r.id}" class="py-1 px-2.5 text-right font-mono text-xs font-bold text-sky-300">—</td>
+        </tr>
+      `;
+      }).join('');
+    }
+
+    function updateBearModeButtonsUI() {
+      const isSmart = bearCalcMode === 'smart';
+      const classicBtn = document.getElementById('btModeClassicBtn');
+      const smartBtn = document.getElementById('btModeSmartBtn');
+      const smartPanel = document.getElementById('bearSmartSettings');
+
+      if (classicBtn) {
+        classicBtn.className = !isSmart
+          ? 'px-3.5 py-2 rounded-xl border font-bold transition flex items-center gap-1.5 bg-sky-600/25 border-sky-400 text-white'
+          : 'px-3.5 py-2 rounded-xl border font-bold transition flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-300';
+      }
+      if (smartBtn) {
+        smartBtn.className = isSmart
+          ? 'px-3.5 py-2 rounded-xl border font-bold transition flex items-center gap-1.5 bg-emerald-600/25 border-emerald-400 text-emerald-200 shadow-lg shadow-emerald-950/50'
+          : 'px-3.5 py-2 rounded-xl border font-bold transition flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-300';
+      }
+      if (smartPanel) {
+        smartPanel.classList.toggle('hidden', !isSmart);
+      }
+    }
+
+    function updateBearSpecialUI() {
+      const btn = document.getElementById('btSpecialToggleBtn');
+      const panel = document.getElementById('bearSpecialSettings');
+      const card = document.getElementById('btSpecialSummaryCard');
+      const prioOpt = document.getElementById('btPrioritySpecialOpt');
+      const prioSel = document.getElementById('btPrioritySelect');
+
+      if (btn) {
+        btn.className = bearSpecialEnabled
+          ? 'px-3.5 py-2 rounded-xl border font-bold transition flex items-center gap-1.5 bg-purple-600/30 border-purple-400 text-purple-100 shadow-lg shadow-purple-950/50'
+          : 'px-3.5 py-2 rounded-xl border font-bold transition flex items-center gap-1.5 bg-slate-900 hover:bg-purple-950/50 border-slate-700 hover:border-purple-400/60 text-slate-300';
+      }
+      if (panel) panel.classList.toggle('hidden', !bearSpecialEnabled);
+      if (card) card.classList.toggle('hidden', !bearSpecialEnabled);
+      if (prioOpt) prioOpt.classList.toggle('hidden', !bearSpecialEnabled);
+      if (!bearSpecialEnabled && prioSel && prioSel.value === 'special') {
+        prioSel.value = 'even';
+      }
+
+      document.querySelectorAll('.bt-special-col').forEach(el => {
+        el.classList.toggle('hidden', !bearSpecialEnabled);
+      });
+    }
+
+    function toggleBearSpecialMarch() {
+      bearSpecialEnabled = !bearSpecialEnabled;
+      const prioSel = document.getElementById('btPrioritySelect');
+      if (bearSpecialEnabled && prioSel) {
+        prioSel.value = 'special';
+      }
+      updateBearSpecialUI();
+      recalcBearTroops();
+      showToast(bearSpecialEnabled ? '⭐ Особый марш включён' : 'Особый марш выключен');
+    }
+
+    function syncBearSpecialCapToOwn() {
+      document.getElementById('btSpecialCapInput').value = document.getElementById('btOwnCapInput').value || 150000;
+      recalcBearTroops();
+    }
+
+    function applyBearSpecialBuff(pct) {
+      const base = Number(document.getElementById('btOwnCapInput').value) ||
+        (sessionCard && Number(sessionCard.marchCap)) || 150000;
+      document.getElementById('btSpecialCapInput').value = Math.round(base * (1 + pct / 100));
+      recalcBearTroops();
+    }
+
+    function toggleBearSpecialOrder(cls) {
+      const idx = bearSpecialOrder.indexOf(cls);
+      if (idx !== -1) {
+        bearSpecialOrder.splice(idx, 1);
+      } else {
+        bearSpecialOrder.push(cls);
+      }
+      renderBearSpecialOrderUI();
+      recalcBearTroops();
+    }
+
+    function resetBearSpecialOrder() {
+      bearSpecialOrder = [];
+      renderBearSpecialOrderUI();
+      recalcBearTroops();
+    }
+
+    function renderBearSpecialOrderUI() {
+      const meta = {
+        inf: { label: '🛡️ Пехота',    onBtn: 'bg-amber-500/20 border-amber-400 text-amber-100 shadow-md shadow-amber-950/40',       onBadge: 'bg-amber-400 text-slate-950 font-extrabold border-amber-300',     offHover: 'hover:border-amber-400/60' },
+        lan: { label: '⚔️ Копейщики', onBtn: 'bg-sky-500/20 border-sky-400 text-sky-100 shadow-md shadow-sky-950/40',               onBadge: 'bg-sky-400 text-slate-950 font-extrabold border-sky-300',         offHover: 'hover:border-sky-400/60' },
+        mrk: { label: '🏹 Стрелки',   onBtn: 'bg-emerald-500/20 border-emerald-400 text-emerald-100 shadow-md shadow-emerald-950/40', onBadge: 'bg-emerald-400 text-slate-950 font-extrabold border-emerald-300', offHover: 'hover:border-emerald-400/60' }
+      };
+      const rankLabels = ['1 • Макс', '2 • От остатка', '3 • Добор'];
+      const nextStepLabel = rankLabels[bearSpecialOrder.length] || '';
+
+      ['inf', 'lan', 'mrk'].forEach(cls => {
+        const btn = document.getElementById('btSpecOrdBtn_' + cls);
+        const lbl = document.getElementById('btSpecOrdLbl_' + cls);
+        if (!btn || !lbl) return;
+
+        const pos = bearSpecialOrder.indexOf(cls);
+        if (pos !== -1) {
+          btn.className = `px-3 py-2 rounded-xl border text-left transition flex items-center justify-between gap-2 ${meta[cls].onBtn}`;
+          lbl.textContent = rankLabels[pos];
+          lbl.className = `font-mono text-[10px] px-2 py-0.5 rounded-md border ${meta[cls].onBadge}`;
+        } else {
+          btn.className = `px-3 py-2 rounded-xl border text-left transition flex items-center justify-between gap-2 bg-slate-950/85 border-slate-700 ${meta[cls].offHover} text-slate-300`;
+          lbl.textContent = `+ ${nextStepLabel}`;
+          lbl.className = 'font-mono text-[10px] px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-slate-400';
+        }
+      });
+
+      const sumEl = document.getElementById('btSpecialOrderSummary');
+      const resetBtn = document.getElementById('btSpecialOrderResetBtn');
+      if (resetBtn) resetBtn.classList.toggle('hidden', bearSpecialOrder.length === 0);
+
+      if (sumEl) {
+        if (bearSpecialOrder.length === 0) {
+          sumEl.textContent = 'По умолчанию (пропорции / тиры)';
+          sumEl.className = 'font-mono text-[11px] px-2 py-0.5 rounded-lg bg-slate-950/90 border border-slate-700/80 text-slate-400';
+        } else {
+          sumEl.textContent = bearSpecialOrder.map((c, i) => `${i + 1}) ${meta[c].label}`).join('  →  ');
+          sumEl.className = 'font-mono text-[11px] px-2.5 py-0.5 rounded-lg bg-purple-500/20 border border-purple-400/60 text-purple-100 font-bold';
+        }
+      }
+    }
+
+    /**
+     * Заполняет «⭐ Особый марш» строго по очереди кликов (от К5 к Т1):
+     * 1-й класс забирает максимум возможного, 2-й — максимум остатка лимита, 3-й — добор.
+     */
+    function fillBearSpecialByOrder(availMap, resSpec, cap, orderArr) {
+      let remSpec = Math.max(0, Math.floor(cap));
+      for (const cls of orderArr) {
+        if (remSpec <= 0) break;
+        const rows = BEAR_TROOP_ROWS.filter(r => r.cls === cls);
+        for (const r of rows) {
+          if (remSpec <= 0) break;
+          const av = availMap[r.id] || 0;
+          if (av <= 0) continue;
+          const take = Math.min(av, remSpec);
+          resSpec[r.id] += take;
+          availMap[r.id] -= take;
+          remSpec -= take;
+        }
+      }
+    }
+
+    function setBearCalcMode(nextMode) {
+      bearCalcMode = nextMode === 'smart' ? 'smart' : 'classic';
+      updateBearModeButtonsUI();
+      recalcBearTroops();
+    }
+
+    function updateBearPctBadge(clamped = false) {
+      const badge = document.getElementById('btPctSumBadge');
+      if (!badge) return;
+      const pInf = Math.max(0, Math.floor(Number(document.getElementById('btInfPct')?.value) || 0));
+      const pLan = Math.max(0, Math.floor(Number(document.getElementById('btLanPct')?.value) || 0));
+      const pMrk = Math.max(0, Math.floor(Number(document.getElementById('btMrkPct')?.value) || 0));
+      const sum = pInf + pLan + pMrk;
+
+      if (clamped) {
+        badge.textContent = '⛔ Макс. 100% (лимит)';
+        badge.className = 'font-mono text-[10px] px-2 py-0.5 rounded-md bg-rose-500/25 border border-rose-400 text-rose-200 font-bold';
+        clearTimeout(pctCapFlashTimer);
+        pctCapFlashTimer = setTimeout(() => updateBearPctBadge(false), 1600);
+        return;
+      }
+
+      if (sum === 100) {
+        badge.textContent = '✓ 100%';
+        badge.className = 'font-mono text-[10px] px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-bold';
+      } else {
+        badge.textContent = `${sum}% • ост. ${100 - sum}%`;
+        badge.className = 'font-mono text-[10px] px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-500/40 text-sky-200 font-bold';
+      }
+    }
+
+    /**
+     * Жёсткий триггер максимальной вместимости 100%: не даёт сумме Пех + Коп + Стр превысить 100%.
+     */
+    function onBearPctInput(changedKey) {
+      const ids = { inf: 'btInfPct', lan: 'btLanPct', mrk: 'btMrkPct' };
+      const el = document.getElementById(ids[changedKey]);
+      if (!el) return;
+
+      let otherSum = 0;
+      Object.keys(ids).forEach(k => {
+        if (k !== changedKey) {
+          otherSum += Math.max(0, Math.floor(Number(document.getElementById(ids[k])?.value) || 0));
+        }
+      });
+
+      const maxAllowed = Math.max(0, 100 - otherSum);
+      const rawStr = String(el.value || '').trim();
+      let val = rawStr === '' ? 0 : Math.floor(Number(rawStr) || 0);
+      let wasClamped = false;
+
+      if (val < 0) {
+        val = 0;
+        el.value = 0;
+      } else if (val > maxAllowed) {
+        val = maxAllowed;
+        el.value = maxAllowed;
+        wasClamped = true;
+      }
+
+      updateBearPctBadge(wasClamped);
+      recalcBearTroops();
+    }
+
+    function applyBearSmartPreset(inf, lan, mrk) {
+      const iVal = Math.max(0, Math.min(100, inf));
+      const lVal = Math.max(0, Math.min(100 - iVal, lan));
+      const mVal = Math.max(0, Math.min(100 - iVal - lVal, mrk));
+      document.getElementById('btInfPct').value = iVal;
+      document.getElementById('btLanPct').value = lVal;
+      document.getElementById('btMrkPct').value = mVal;
+      updateBearPctBadge(false);
+      recalcBearTroops();
+    }
+
+    function fillBearCapsFromCard() {
+      const cap = sessionCard && Number(sessionCard.marchCap) > 0 ? Number(sessionCard.marchCap) : 0;
+      if (!cap) {
+        showToast('Размер марша не указан в вашей карточке');
+        return;
+      }
+      document.getElementById('btOwnCapInput').value = cap;
+      document.getElementById('btOtherCapInput').value = cap;
+      document.getElementById('btSpecialCapInput').value = cap;
+      recalcBearTroops();
+      showToast('Подставлен размер марша из карточки');
+    }
+
+    function setBearOtherCap(val) {
+      document.getElementById('btOtherCapInput').value = val;
+      recalcBearTroops();
+    }
+
+    function syncBearOtherCapToOwn() {
+      document.getElementById('btOtherCapInput').value = document.getElementById('btOwnCapInput').value || 150000;
+      recalcBearTroops();
+    }
+
+    function loadBearTroopsState() {
+      try {
+        const raw = HQ.local.getItem(BEAR_CALC_STORAGE_KEY);
+        if (!raw) return;
+        const st = JSON.parse(raw);
+        if (!st || typeof st !== 'object') return;
+        hasSavedBearState = true;
+        if (st.marches) document.getElementById('bearMarchesSelect').value = String(st.marches);
+        if (st.calcMode === 'smart' || st.calcMode === 'classic') bearCalcMode = st.calcMode;
+        if (typeof st.specialEnabled === 'boolean') bearSpecialEnabled = st.specialEnabled;
+
+        if (st.ownCap && Number(st.ownCap) > 0) {
+          document.getElementById('btOwnCapInput').value = Number(st.ownCap);
+          hasSavedBearCaps = true;
+        }
+        if (st.otherCap && Number(st.otherCap) > 0) {
+          document.getElementById('btOtherCapInput').value = Number(st.otherCap);
+          hasSavedBearCaps = true;
+        }
+        if (st.specialCap && Number(st.specialCap) > 0) {
+          document.getElementById('btSpecialCapInput').value = Number(st.specialCap);
+          hasSavedBearCaps = true;
+        }
+
+        const initInf = st.infPct !== undefined ? Number(st.infPct) : (st.minInfPct !== undefined ? Number(st.minInfPct) : 10);
+        const initLan = st.lanPct !== undefined ? Number(st.lanPct) : (st.minLanPct !== undefined ? Number(st.minLanPct) : 10);
+        const safeInf = Math.max(0, Math.min(100, Math.floor(initInf) || 0));
+        const safeLan = Math.max(0, Math.min(100 - safeInf, Math.floor(initLan) || 0));
+        const rawMrk = st.mrkPct !== undefined ? Number(st.mrkPct) : (100 - safeInf - safeLan);
+        const safeMrk = Math.max(0, Math.min(100 - safeInf - safeLan, Math.floor(rawMrk) || 0));
+
+        document.getElementById('btInfPct').value = safeInf;
+        document.getElementById('btLanPct').value = safeLan;
+        document.getElementById('btMrkPct').value = safeMrk;
+
+        if (st.priority) document.getElementById('btPrioritySelect').value = st.priority;
+        if (Array.isArray(st.specialOrder)) {
+          bearSpecialOrder = st.specialOrder.filter(c => ['inf', 'lan', 'mrk'].includes(c));
+        }
+        if (Array.isArray(st.visibleTiers) && st.visibleTiers.length > 0) {
+          bearVisibleTiers = new Set(st.visibleTiers);
+        }
+        if (st.counts && typeof st.counts === 'object') {
+          BEAR_TROOP_ROWS.forEach(r => {
+            const val = st.counts[r.id];
+            const inp = document.getElementById('btIn_' + r.id);
+            if (inp && val !== undefined && val !== '' && Number(val) > 0) {
+              inp.value = Number(val);
+            }
+          });
+        }
+      } catch (e) {}
+      updateBearModeButtonsUI();
+      updateBearSpecialUI();
+      renderBearSpecialOrderUI();
+      updateBearPctBadge(false);
+      renderBearTierFilterBar();
+    }
+
+    /**
+     * Распределяет пул одного класса войск (от высших тиров К5 к низшим Т7)
+     * между «Особым» (0 или 1), «Своим» (1) и «В чужие» (otherCount).
+     */
+    function allocateBearClass3Way(cls, availMap, resSpec, resOwn, resOther, needSpec, needOwn, needOther, otherCount, priority) {
+      let remSpec = Math.max(0, Math.floor(needSpec));
+      let remOwn = Math.max(0, Math.floor(needOwn));
+      let remOther = otherCount > 0 ? Math.max(0, Math.floor(needOther)) : 0;
+      const rows = BEAR_TROOP_ROWS.filter(r => r.cls === cls);
+
+      const takeSingle = (targetMap, needAmt) => {
+        let left = needAmt;
+        for (const r of rows) {
+          if (left <= 0) break;
+          const av = availMap[r.id] || 0;
+          if (av <= 0) continue;
+          const take = Math.min(av, left);
+          targetMap[r.id] += take;
+          availMap[r.id] -= take;
+          left -= take;
+        }
+        return left;
+      };
+
+      const takeOther = (needEach) => {
+        let left = needEach;
+        if (otherCount <= 0) return left;
+        for (const r of rows) {
+          if (left <= 0) break;
+          const av = availMap[r.id] || 0;
+          if (av < otherCount) continue;
+          const takeEach = Math.min(left, Math.floor(av / otherCount));
+          if (takeEach > 0) {
+            resOther[r.id] += takeEach;
+            availMap[r.id] -= takeEach * otherCount;
+            left -= takeEach;
+          }
+        }
+        return left;
+      };
+
+      if (priority === 'special') {
+        remSpec = takeSingle(resSpec, remSpec);
+        remOwn = takeSingle(resOwn, remOwn);
+        remOther = takeOther(remOther);
+      } else if (priority === 'own') {
+        remOwn = takeSingle(resOwn, remOwn);
+        remSpec = takeSingle(resSpec, remSpec);
+        remOther = takeOther(remOther);
+      } else {
+        // Равномерное распределение каждого тира пропорционально оставшимся потребностям
+        for (const r of rows) {
+          const totalNeed = remSpec + remOwn + otherCount * remOther;
+          if (totalNeed <= 0) break;
+          const av = availMap[r.id] || 0;
+          if (av <= 0) continue;
+
+          const usable = Math.min(av, totalNeed);
+          let giveSpec = 0, giveOwn = 0, giveOther = 0;
+
+          if (usable === totalNeed) {
+            giveSpec = remSpec;
+            giveOwn = remOwn;
+            giveOther = remOther;
+          } else {
+            giveOther = (otherCount > 0 && remOther > 0) ? Math.min(remOther, Math.floor(usable * (remOther / totalNeed))) : 0;
+            giveSpec = remSpec > 0 ? Math.min(remSpec, Math.floor(usable * (remSpec / totalNeed))) : 0;
+            giveOwn = remOwn > 0 ? Math.min(remOwn, Math.floor(usable * (remOwn / totalNeed))) : 0;
+
+            let left = usable - giveSpec - giveOwn - otherCount * giveOther;
+            if (left > 0 && giveSpec < remSpec) {
+              const add = Math.min(remSpec - giveSpec, left);
+              giveSpec += add;
+              left -= add;
+            }
+            if (left > 0 && giveOwn < remOwn) {
+              const add = Math.min(remOwn - giveOwn, left);
+              giveOwn += add;
+              left -= add;
+            }
+            if (otherCount > 0 && left >= otherCount && giveOther < remOther) {
+              const add = Math.min(remOther - giveOther, Math.floor(left / otherCount));
+              giveOther += add;
+            }
+          }
+
+          resSpec[r.id] += giveSpec;
+          resOwn[r.id] += giveOwn;
+          resOther[r.id] += giveOther;
+          availMap[r.id] -= (giveSpec + giveOwn + otherCount * giveOther);
+          remSpec -= giveSpec;
+          remOwn -= giveOwn;
+          remOther -= giveOther;
+        }
+      }
+
+      return {
+        usedSpec: Math.max(0, Math.floor(needSpec)) - remSpec,
+        usedOwn: Math.max(0, Math.floor(needOwn)) - remOwn,
+        usedOther: (otherCount > 0 ? Math.max(0, Math.floor(needOther)) : 0) - remOther
+      };
+    }
+
+    function recalcBearTroops() {
+      const marches = Math.max(1, Number(document.getElementById('bearMarchesSelect').value) || 6);
+      const mode = 'plus1';
+      const specialCount = bearSpecialEnabled ? 1 : 0;
+      const otherCount = Math.max(0, marches - specialCount);
+
+      const ownCap = Math.max(0, Math.floor(Number(document.getElementById('btOwnCapInput')?.value) || 0));
+      const otherCap = Math.max(0, Math.floor(Number(document.getElementById('btOtherCapInput')?.value) || 0));
+      const specialCap = bearSpecialEnabled ? Math.max(0, Math.floor(Number(document.getElementById('btSpecialCapInput')?.value) || 0)) : 0;
+
+      const infPct = Math.max(0, Math.min(100, Math.floor(Number(document.getElementById('btInfPct')?.value) || 0)));
+      const lanPct = Math.max(0, Math.min(100 - infPct, Math.floor(Number(document.getElementById('btLanPct')?.value) || 0)));
+      const mrkPct = Math.max(0, Math.min(100 - infPct - lanPct, Math.floor(Number(document.getElementById('btMrkPct')?.value) || 0)));
+      const priority = document.getElementById('btPrioritySelect')?.value || 'even';
+
+      const totals = {};
+      const avail = {};
+      const resSpec = {};
+      const resOwn = {};
+      const resOther = {};
+      const savedCounts = {};
+
+      BEAR_TROOP_ROWS.forEach(r => {
+        const inp = document.getElementById('btIn_' + r.id);
+        const raw = inp ? String(inp.value || '').trim() : '';
+        const val = raw !== '' ? Math.max(0, Math.floor(Number(raw) || 0)) : 0;
+        totals[r.id] = val;
+        avail[r.id] = val;
+        resSpec[r.id] = 0;
+        resOwn[r.id] = 0;
+        resOther[r.id] = 0;
+        if (val > 0) savedCounts[r.id] = val;
+      });
+
+      const useCustomSpecialOrder = bearSpecialEnabled && specialCap > 0 && bearSpecialOrder.length > 0;
+
+      if (bearCalcMode === 'smart') {
+        const runSmartCycle = (sCap, oCap, jCap, jCnt, prio) => {
+          let sSp = sCap;
+          let oSp = oCap;
+          let jSp = jCnt > 0 ? jCap : 0;
+
+          const pass = (cls, nS, nO, nJ) => {
+            const st = allocateBearClass3Way(
+              cls, avail, resSpec, resOwn, resOther,
+              Math.min(sSp, nS),
+              Math.min(oSp, nO),
+              Math.min(jSp, nJ),
+              jCnt,
+              prio
+            );
+            sSp -= st.usedSpec;
+            oSp -= st.usedOwn;
+            jSp -= st.usedOther;
+          };
+
+          if (infPct > 0) pass('inf', Math.floor(sCap * infPct / 100), Math.floor(oCap * infPct / 100), Math.floor(jCap * infPct / 100));
+          if (lanPct > 0) pass('lan', Math.floor(sCap * lanPct / 100), Math.floor(oCap * lanPct / 100), Math.floor(jCap * lanPct / 100));
+          if (mrkPct > 0) pass('mrk', Math.floor(sCap * mrkPct / 100), Math.floor(oCap * mrkPct / 100), Math.floor(jCap * mrkPct / 100));
+
+          if (sSp > 0 || oSp > 0 || jSp > 0) pass('mrk', sSp, oSp, jSp);
+          if (sSp > 0 || oSp > 0 || jSp > 0) pass('lan', sSp, oSp, jSp);
+          if (sSp > 0 || oSp > 0 || jSp > 0) pass('inf', sSp, oSp, jSp);
+        };
+
+        if (useCustomSpecialOrder) {
+          if (priority === 'own') {
+            // 1) Сначала Свой по его %, 2) затем Особый строго по порядку клика, 3) затем В чужие
+            runSmartCycle(0, ownCap, 0, 0, 'own');
+            fillBearSpecialByOrder(avail, resSpec, specialCap, bearSpecialOrder);
+            if (otherCount > 0) runSmartCycle(0, 0, otherCap, otherCount, 'even');
+          } else {
+            // 1) Сначала Особый строго по порядку клика, 2) затем Свой и В чужие по своим %
+            fillBearSpecialByOrder(avail, resSpec, specialCap, bearSpecialOrder);
+            runSmartCycle(0, ownCap, otherCap, otherCount, priority === 'special' ? 'own' : 'even');
+          }
+        } else {
+          runSmartCycle(specialCap, ownCap, otherCap, otherCount, priority);
+        }
+      } else {
+        // Классический режим: Особый забирает войска первым (по порядку клика либо пропорционально высшим тирам),
+        // а остаток каждого ряда делится поровну по формуле таблицы на Свой + В чужие
+        if (useCustomSpecialOrder) {
+          fillBearSpecialByOrder(avail, resSpec, specialCap, bearSpecialOrder);
+        } else if (bearSpecialEnabled && specialCap > 0) {
+          let remSpec = specialCap;
+          for (const tier of BEAR_ALL_TIERS) {
+            if (remSpec <= 0) break;
+            const tierRows = BEAR_TROOP_ROWS.filter(r => r.tier === tier);
+            const tierSum = tierRows.reduce((acc, r) => acc + (avail[r.id] || 0), 0);
+            if (tierSum <= 0) continue;
+
+            if (tierSum <= remSpec) {
+              tierRows.forEach(r => {
+                resSpec[r.id] = avail[r.id];
+                remSpec -= avail[r.id];
+                avail[r.id] = 0;
+              });
+            } else {
+              const ratio = remSpec / tierSum;
+              let taken = 0;
+              tierRows.forEach(r => {
+                const take = Math.min(avail[r.id], Math.floor(avail[r.id] * ratio));
+                resSpec[r.id] += take;
+                avail[r.id] -= take;
+                taken += take;
+              });
+              let diff = remSpec - taken;
+              for (const prefCls of ['mrk', 'lan', 'inf']) {
+                if (diff <= 0) break;
+                const row = tierRows.find(r => r.cls === prefCls);
+                if (row && avail[row.id] > 0) {
+                  const add = Math.min(avail[row.id], diff);
+                  resSpec[row.id] += add;
+                  avail[row.id] -= add;
+                  diff -= add;
+                }
+              }
+              remSpec = 0;
+            }
+          }
+        }
+
+        BEAR_TROOP_ROWS.forEach(r => {
+          const rem = avail[r.id];
+          if (rem <= 0) return;
+          if (otherCount === 0) {
+            resOther[r.id] = 0;
+            resOwn[r.id] = rem;
+          } else {
+            const otherVal = Math.floor(rem / (otherCount + 1));
+            resOther[r.id] = otherVal;
+            resOwn[r.id] = rem - (otherCount * otherVal);
+          }
+        });
+      }
+
+      let sumTotal = 0, sumSpec = 0, sumOwn = 0, sumOther = 0;
+      const specByCls = { inf: 0, lan: 0, mrk: 0 };
+      const ownByCls = { inf: 0, lan: 0, mrk: 0 };
+      const otherByCls = { inf: 0, lan: 0, mrk: 0 };
+      const leftByCls = { inf: 0, lan: 0, mrk: 0 };
+
+      BEAR_TROOP_ROWS.forEach(r => {
+        const inp = document.getElementById('btIn_' + r.id);
+        const specEl = document.getElementById('btSpec_' + r.id);
+        const ownEl = document.getElementById('btOwn_' + r.id);
+        const otherEl = document.getElementById('btOther_' + r.id);
+        const rowEl = document.getElementById('btRow_' + r.id);
+        if (!inp || !ownEl || !otherEl || !rowEl) return;
+
+        const total = totals[r.id];
+        if (total > 0) {
+          const sv = bearSpecialEnabled ? resSpec[r.id] : 0;
+          const ov = resOwn[r.id];
+          const jv = resOther[r.id];
+          const leftover = Math.max(0, total - sv - ov - otherCount * jv);
+
+          sumTotal += total;
+          sumSpec += sv;
+          sumOwn += ov;
+          sumOther += jv;
+
+          specByCls[r.cls] += sv;
+          ownByCls[r.cls] += ov;
+          otherByCls[r.cls] += jv;
+          leftByCls[r.cls] += leftover;
+
+          if (specEl) {
+            specEl.textContent = sv > 0 ? sv.toLocaleString('ru-RU') : '0';
+            specEl.classList.toggle('opacity-40', sv === 0);
+          }
+          ownEl.textContent = ov > 0 ? ov.toLocaleString('ru-RU') : '0';
+          otherEl.textContent = jv > 0 ? jv.toLocaleString('ru-RU') : '0';
+          ownEl.classList.toggle('opacity-40', ov === 0);
+          otherEl.classList.toggle('opacity-40', jv === 0);
+
+          inp.classList.add('border-emerald-500/60', 'text-emerald-200');
+          inp.classList.remove('border-slate-700/80');
+          rowEl.classList.remove('hidden');
+        } else {
+          if (specEl) {
+            specEl.textContent = '—';
+            specEl.classList.remove('opacity-40');
+          }
+          ownEl.textContent = '—';
+          otherEl.textContent = '—';
+          ownEl.classList.remove('opacity-40');
+          otherEl.classList.remove('opacity-40');
+          inp.classList.remove('border-emerald-500/60', 'text-emerald-200');
+          inp.classList.add('border-slate-700/80');
+          rowEl.classList.toggle('hidden', bearOnlyFilled || !bearVisibleTiers.has(r.tier));
+        }
+      });
+
+      document.getElementById('btSumTotal').textContent = sumTotal.toLocaleString('ru-RU');
+      const sumSpecEl = document.getElementById('btSumSpecial');
+      if (sumSpecEl) sumSpecEl.textContent = sumSpec.toLocaleString('ru-RU');
+      document.getElementById('btSumOwn').textContent = sumOwn.toLocaleString('ru-RU');
+      document.getElementById('btSumOther').textContent = sumOther.toLocaleString('ru-RU');
+
+      renderBearTierFilterBar();
+      updateBearSummaryCards(sumTotal, sumSpec, sumOwn, sumOther, specByCls, ownByCls, otherByCls, leftByCls, otherCount);
+      updateBearCapHint(sumOwn, sumOther);
+
+      try {
+        HQ.local.setItem(BEAR_CALC_STORAGE_KEY, JSON.stringify({
+          marches,
+          mode,
+          calcMode: bearCalcMode,
+          specialEnabled: bearSpecialEnabled,
+          specialOrder: bearSpecialOrder,
+          ownCap,
+          otherCap,
+          specialCap,
+          infPct,
+          lanPct,
+          mrkPct,
+          priority,
+          visibleTiers: Array.from(bearVisibleTiers),
+          counts: savedCounts
+        }));
+      } catch (e) {}
+    }
+
+    function formatBearSplitLine(clsObj, total) {
+      if (total <= 0) return 'Введите войска слева для расчёта';
+      const pInf = Math.round((clsObj.inf / total) * 100);
+      const pLan = Math.round((clsObj.lan / total) * 100);
+      const pMrk = Math.max(0, 100 - pInf - pLan);
+      return `🛡️ ${pInf}% (${clsObj.inf.toLocaleString('ru-RU')}) • ⚔️ ${pLan}% (${clsObj.lan.toLocaleString('ru-RU')}) • 🏹 ${pMrk}% (${clsObj.mrk.toLocaleString('ru-RU')})`;
+    }
+
+    function updateBearSummaryCards(sumTotal, sumSpec, sumOwn, sumOther, specByCls, ownByCls, otherByCls, leftByCls, otherCount) {
+      const box = document.getElementById('btSummaryCards');
+      if (!box) return;
+
+      if (bearSpecialEnabled) {
+        document.getElementById('btSpecialSummaryTotal').textContent = sumSpec.toLocaleString('ru-RU');
+        document.getElementById('btSpecialSummarySplit').textContent = formatBearSplitLine(specByCls, sumSpec);
+      }
+
+      document.getElementById('btOwnSummaryTotal').textContent = sumOwn.toLocaleString('ru-RU');
+      document.getElementById('btOwnSummarySplit').textContent = formatBearSplitLine(ownByCls, sumOwn);
+
+      document.getElementById('btOtherMultLabel').textContent = `×${otherCount}`;
+      document.getElementById('btOtherSummaryTotal').textContent = sumOther.toLocaleString('ru-RU');
+      document.getElementById('btOtherSummarySplit').textContent = otherCount > 0
+        ? formatBearSplitLine(otherByCls, sumOther)
+        : 'Нет обычных маршей в чужие сборы';
+
+      const leftTotal = leftByCls.inf + leftByCls.lan + leftByCls.mrk;
+      document.getElementById('btLeftoverTotal').textContent = leftTotal.toLocaleString('ru-RU');
+      document.getElementById('btLeftoverSplit').textContent = leftTotal > 0
+        ? `🛡️ ${leftByCls.inf.toLocaleString('ru-RU')} • ⚔️ ${leftByCls.lan.toLocaleString('ru-RU')} • 🏹 ${leftByCls.mrk.toLocaleString('ru-RU')}`
+        : 'Все войска задействованы без остатка';
+    }
+
+    function updateBearCapHint(sumOwn, sumOther) {
+      const hint = document.getElementById('btCapHint');
+      if (!hint) return;
+      if (bearCalcMode === 'smart') {
+        hint.classList.add('hidden');
+        return;
+      }
+
+      const myMarch = sessionCard && Number(sessionCard.marchCap) > 0 ? Number(sessionCard.marchCap) : 0;
+      if (!myMarch || (sumOwn === 0 && sumOther === 0)) {
+        hint.classList.add('hidden');
+        return;
+      }
+
+      hint.classList.remove('hidden');
+      if (sumOwn <= myMarch && sumOther <= myMarch) {
+        hint.className = 'rounded-2xl px-3.5 py-2.5 text-[11px] font-mono leading-relaxed border bg-emerald-950/40 border-emerald-500/40 text-emerald-200';
+        hint.textContent = `✓ Отряды помещаются в ваш марш (${myMarch.toLocaleString('ru-RU')}).`;
+      } else {
+        hint.className = 'rounded-2xl px-3.5 py-2.5 text-[11px] font-mono leading-relaxed border bg-amber-950/45 border-amber-500/45 text-amber-200';
+        hint.textContent = `⚠️ Отряд превышает ваш марш (${myMarch.toLocaleString('ru-RU')}). Переключитесь на «🎯 Умный расчёт», чтобы задать точные % и лимиты.`;
+      }
+    }
+
+    function toggleBearOnlyFilled() {
+      bearOnlyFilled = !bearOnlyFilled;
+      const btn = document.getElementById('btOnlyFilledBtn');
+      if (btn) {
+        btn.className = bearOnlyFilled
+          ? 'px-3 py-1.5 rounded-xl bg-sky-600/30 border border-sky-400 text-white font-bold transition flex items-center gap-1.5'
+          : 'px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 font-semibold transition flex items-center gap-1.5';
+      }
+      recalcBearTroops();
+    }
+
+    function resetBearTroops() {
+      if (!confirm('Очистить все введённые войска в расчёте на Медведя?')) return;
+      bearOnlyFilled = false;
+      const btn = document.getElementById('btOnlyFilledBtn');
+      if (btn) {
+        btn.className = 'px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 font-semibold transition flex items-center gap-1.5';
+      }
+      BEAR_TROOP_ROWS.forEach(r => {
+        const inp = document.getElementById('btIn_' + r.id);
+        if (inp) inp.value = '';
+      });
+      HQ.local.removeItem(BEAR_CALC_STORAGE_KEY);
+      recalcBearTroops();
+      showToast('Расчёт на Медведя сброшен');
+    }
+
+    function copyBearTroopsCalc() {
+      const marches = document.getElementById('bearMarchesSelect').value;
+      const modeTitle = bearCalcMode === 'smart' ? 'Умный расчёт' : 'Поровну';
+      const lines = [`🐻 Расчёт войск на Медведя (${modeTitle}, маршей: ${marches}):`];
+      let hasAny = false;
+
+      BEAR_TROOP_ROWS.forEach(r => {
+        const inp = document.getElementById('btIn_' + r.id);
+        const total = inp && inp.value ? Math.floor(Number(inp.value) || 0) : 0;
+        if (total > 0) {
+          hasAny = true;
+          const ownTxt = document.getElementById('btOwn_' + r.id).textContent;
+          const otherTxt = document.getElementById('btOther_' + r.id).textContent;
+          if (bearSpecialEnabled) {
+            const specTxt = document.getElementById('btSpec_' + r.id).textContent;
+            lines.push(`• ${r.name}: ⭐ Особый ${specTxt} | Свой ${ownTxt} | В чужие ${otherTxt}`);
+          } else {
+            lines.push(`• ${r.name}: Свой ${ownTxt} | В чужие ${otherTxt}`);
+          }
+        }
+      });
+
+      if (!hasAny) {
+        showToast('Сначала введите количество войск');
+        return;
+      }
+
+      if (bearSpecialEnabled) {
+        lines.push(`⭐ Особый: ${document.getElementById('btSumSpecial').textContent} (${document.getElementById('btSpecialSummarySplit').textContent})`);
+      }
+      lines.push(`👑 Свой: ${document.getElementById('btSumOwn').textContent} (${document.getElementById('btOwnSummarySplit').textContent})`);
+      lines.push(`🤝 В чужие (${document.getElementById('btOtherMultLabel').textContent}): ${document.getElementById('btSumOther').textContent} (${document.getElementById('btOtherSummarySplit').textContent})`);
+      navigator.clipboard.writeText(lines.join('\n')).then(() => showToast('Расчёт на Медведя скопирован!'));
+    }
+
+    function applyHeaderFromSession(data) {
+      if (!data || !data.user) return;
+      const u = data.user;
+      sessionCard = data.myCard || {};
+
+      document.getElementById('headerUserNick').textContent = u.playerId ? `${u.nick} (ID: ${u.playerId})` : u.nick;
+      const roleLabel = u.role || 'Боец';
+      const badge = document.getElementById('userRoleBadge');
+      badge.textContent = `${roleLabel} • ${u.alliance || 'Основа'}`;
+      if (roleLabel === 'Владелец') {
+        badge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40';
+      } else if (roleLabel === 'Офицер') {
+        badge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/40';
+      }
+
+      if (u.isOfficer) {
+        document.getElementById('navOfficerRoster').classList.remove('hidden');
+        document.getElementById('navOfficerRaids').classList.remove('hidden');
+      }
+
+      if (sessionCard.marchCap && Number(sessionCard.marchCap) > 0) {
+        document.getElementById('calcCapInput').value = Number(sessionCard.marchCap);
+        calculateTroopSplit();
+
+        if (!hasSavedBearCaps) {
+          document.getElementById('btOwnCapInput').value = Number(sessionCard.marchCap);
+          document.getElementById('btOtherCapInput').value = Number(sessionCard.marchCap);
+          document.getElementById('btSpecialCapInput').value = Number(sessionCard.marchCap);
+        }
+      }
+
+      if (!hasSavedBearState && sessionCard.marchesCount) {
+        const mVal = Math.max(1, Math.min(7, Number(sessionCard.marchesCount) || 6));
+        document.getElementById('bearMarchesSelect').value = String(mVal);
+      }
+      recalcBearTroops();
+    }
+
+    function useMyCardCap(type) {
+      if (!sessionCard) return;
+      if (type === 'march' && sessionCard.marchCap) {
+        document.getElementById('calcCapInput').value = Number(sessionCard.marchCap);
+      } else if (type === 'rally' && sessionCard.rallyCap) {
+        document.getElementById('calcCapInput').value = Number(sessionCard.rallyCap);
+      }
+      calculateTroopSplit();
+    }
+
+    function applyRatioPreset(inf, lan, mrk) {
+      document.getElementById('ratioInf').value = inf;
+      document.getElementById('ratioLan').value = lan;
+      document.getElementById('ratioMrk').value = mrk;
+      calculateTroopSplit();
+    }
+
+    function calculateTroopSplit() {
+      const cap = Number(document.getElementById('calcCapInput').value) || 0;
+      const infP = Number(document.getElementById('ratioInf').value) || 0;
+      const lanP = Number(document.getElementById('ratioLan').value) || 0;
+      const mrkP = Number(document.getElementById('ratioMrk').value) || 0;
+
+      document.getElementById('infPctLabel').textContent = infP + '%';
+      document.getElementById('lanPctLabel').textContent = lanP + '%';
+      document.getElementById('mrkPctLabel').textContent = mrkP + '%';
+
+      const sum = infP + lanP + mrkP;
+      const warn = document.getElementById('ratioWarning');
+      if (sum !== 100) warn.classList.remove('hidden');
+      else warn.classList.add('hidden');
+
+      const infCount = Math.round(cap * (infP / 100));
+      const lanCount = Math.round(cap * (lanP / 100));
+      const mrkCount = Math.max(0, cap - infCount - lanCount);
+
+      document.getElementById('resInfCount').textContent = infCount.toLocaleString('ru-RU');
+      document.getElementById('resLanCount').textContent = lanCount.toLocaleString('ru-RU');
+      document.getElementById('resMrkCount').textContent = mrkCount.toLocaleString('ru-RU');
+    }
+
+    function calcSpeedups() {
+      const m1 = Number(document.getElementById('spd1m').value) || 0;
+      const m5 = Number(document.getElementById('spd5m').value) || 0;
+      const m15 = Number(document.getElementById('spd15m').value) || 0;
+      const m60 = Number(document.getElementById('spd60m').value) || 0;
+      const h3 = Number(document.getElementById('spd3h').value) || 0;
+      const h8 = Number(document.getElementById('spd8h').value) || 0;
+
+      const totalMins = m1 + (m5 * 5) + (m15 * 15) + (m60 * 60) + (h3 * 180) + (h8 * 480);
+      const days = Math.floor(totalMins / 1440);
+      const remMins = totalMins % 1440;
+      const hours = Math.floor(remMins / 60);
+      const mins = remMins % 60;
+
+      document.getElementById('spdTotalText').textContent = `${days} дн. ${hours} ч. ${mins} мин.`;
+      document.getElementById('spdTotalMinutes').textContent = totalMins.toLocaleString('ru-RU');
+    }
+
+    function calcHeroShards() {
+      const cumulative = { 0: 0, 1: 10, 2: 50, 3: 165, 4: 465, 5: 1065 };
+      const fromS = Number(document.getElementById('shardFromStar').value) || 0;
+      const toS = Number(document.getElementById('shardToStar').value) || 5;
+      const diff = Math.max(0, (cumulative[toS] || 0) - (cumulative[fromS] || 0));
+      document.getElementById('shardNeededResult').textContent = diff.toLocaleString('ru-RU') + ' шт.';
+    }
+
+    function logoutPortal() {
+      HQ.session.removeItem('harmony_passcode');
+      HQ.local.removeItem('harmony_passcode');
+      HQ.session.removeItem('harmony_session_cache');
+      window.location.href = HQ.link('index.html');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderBearTroopTable();
+      loadBearTroopsState();
+      recalcBearTroops();
+      calculateTroopSplit();
+      calcSpeedups();
+      calcHeroShards();
+
+      const cached = HQ.session.getItem('harmony_session_cache');
+      if (cached) {
+        try { applyHeaderFromSession(JSON.parse(cached)); } catch (e) {}
+      }
+      const code = getStoredPasscode();
+      if (!code) {
+        window.location.href = HQ.link('index.html');
+        return;
+      }
+      HQ.request(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'sync', passcode: code, page: 'calculators.html' })
+      })
+        .then(r => r.json())
+        .then(res => {
+          if (res.ok) {
+            HQ.session.setItem('harmony_session_cache', JSON.stringify(res));
+            applyHeaderFromSession(res);
+          } else {
+            window.location.href = HQ.link('index.html');
+          }
+        });
+    });
+  </script>
+</body>
+</html>

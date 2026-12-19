@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alliance HQ — Штаб Рейдов (Whiteout Survival)</title>
+<link rel="stylesheet" href="base.css">
+<script src="config.js"></script><script src="hq.js"></script>
+<style>
+    body { font-family: 'Inter', sans-serif; background-color: #060a12; color: #f1f5f9; }
+    .glass-card { background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(14px); border: 1px solid rgba(51, 65, 85, 0.65); }
+    .nav-pill.active { background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%); color: #ffffff; border-color: #38bdf8; box-shadow: 0 4px 16px rgba(2, 132, 199, 0.35); }
+    .event-card { transition: all 0.25s ease; }
+    .event-card:hover { transform: translateY(-4px); border-color: #38bdf8; box-shadow: 0 12px 30px rgba(2, 132, 199, 0.2); }
+  </style>
+<link rel="stylesheet" href="portal.css"></head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 selection:bg-sky-500 selection:text-white">
+
+  <header class="sticky top-0 z-30 bg-slate-925/95 backdrop-blur-md border-b border-slate-800 px-4 py-2.5">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 flex items-center justify-center shadow-md border border-sky-400/30">
+          <i class="fa-solid fa-shield-halved text-white text-sm"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-sm tracking-tight text-white" data-hq-label>Alliance HQ</span>
+            <span id="userRoleBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30">Офицер</span>
+          </div>
+          <div class="text-[11px] text-slate-400" id="headerUserNick">Проверка доступа...</div>
+        </div>
+      </div>
+
+      <nav class="flex flex-wrap items-center gap-1.5 text-xs">
+        <a href="index.html" class="nav-pill px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white font-medium flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-id-card text-sky-400"></i>
+          <span>Моя карточка</span>
+        </a>
+        <a href="calculators.html" class="nav-pill px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white font-medium flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-calculator text-amber-400"></i>
+          <span>Калькуляторы</span>
+        </a>
+        <a href="map.html" class="nav-pill px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-sky-500/30 text-sky-200 hover:text-white font-medium flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-map-location-dot text-sky-400"></i>
+          <span>Карта Альянса</span>
+        </a>
+        <a href="ai.html" class="nav-pill px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-indigo-500/40 text-indigo-200 hover:text-white font-medium flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-robot text-indigo-400"></i>
+          <span>ИИ-Советник</span>
+        </a>
+        <a href="roster.html" id="navOfficerRoster" class="nav-pill px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-amber-500/30 text-amber-200 hover:text-white font-semibold flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-users-gear text-amber-400"></i>
+          <span>Таблица Альянса</span>
+        </a>
+        <a href="raids.html" id="navOfficerRaids" class="nav-pill active px-3 py-1.5 rounded-xl border border-transparent font-semibold flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-chess-knight"></i>
+          <span>Штаб Рейдов</span>
+        </a>
+        <a href="guides.html" class="nav-pill px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white font-medium flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-book-open text-emerald-400"></i>
+          <span>Гайды и Герои</span>
+        </a>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button onclick="logoutPortal()" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-rose-950/70 border border-slate-700 text-xs text-slate-300 hover:text-rose-200 transition flex items-center gap-1.5">
+          <i class="fa-solid fa-right-from-bracket text-rose-400"></i>
+          <span>Выйти</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-8 space-y-6">
+    <div class="glass-card rounded-3xl p-6 border border-slate-800 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider bg-rose-500/15 text-rose-300 border border-rose-500/30 font-bold">
+          Командный центр офицеров
+        </span>
+        <h1 class="text-2xl font-extrabold text-white mt-2">Штаб Рейдов и Ивентов</h1>
+        <p class="text-xs text-slate-400 mt-1">Выберите боевой ивент для настройки лидеров, таймингов, филлеров и формирования приказа в чат.</p>
+      </div>
+      <div class="text-right font-mono text-xs text-slate-400">
+        <div>Активных бойцов в базе:</div>
+        <div id="hubPlayersCount" class="text-xl font-extrabold text-sky-400">—</div>
+      </div>
+    </div>
+
+    <!-- СЕТКА КАРТОЧЕК ИВЕНТОВ -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+      <!-- 0. КАРТА РАССТАНОВКИ ТОПОК -->
+      <a href="map.html" class="event-card glass-card rounded-3xl p-6 border border-sky-500/40 flex flex-col justify-between gap-5 group md:col-span-2">
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg text-white text-xl">
+              <i class="fa-solid fa-map-location-dot"></i>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+              ГОТОВО К РАБОТЕ
+            </span>
+          </div>
+          <div>
+            <h2 class="text-lg font-extrabold text-white group-hover:text-sky-300 transition">🗺️ Карта расстановки топок альянса</h2>
+            <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+              Изометрическая сетка (как в игре): расстановка Ловушек 1 и 2 (3×3), Штаба, стягов и персональных топок игроков (2×2) с расчётом линий, облачным сохранением и экспортом в PNG.
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center justify-between pt-3 border-t border-slate-800 text-xs font-bold text-sky-400">
+          <span>Открыть интерактивную карту</span>
+          <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition"></i>
+        </div>
+      </a>
+
+      <!-- 1. БИТВА ЗА ЗАМОК -->
+      <a href="events/castle.html" class="event-card glass-card rounded-3xl p-6 border border-rose-500/40 flex flex-col justify-between gap-5 group">
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-rose-500 to-amber-600 flex items-center justify-center shadow-lg text-white text-xl">
+              <i class="fa-solid fa-chess-rook"></i>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+              ГОТОВО К РАБОТЕ
+            </span>
+          </div>
+          <div>
+            <h2 class="text-lg font-extrabold text-white group-hover:text-sky-300 transition">🏰 Битва за Замок (Солнечный / СВС)</h2>
+            <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+              Синхронные сборы по 5 областям (Центр, Север, Юг, Запад, Восток), автоматический расчёт таймера запуска, дипломатия (союзники/противники) и подбор лидеров по ТОП-героям.
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center justify-between pt-3 border-t border-slate-800 text-xs font-bold text-sky-400">
+          <span>Открыть конструктор Замка</span>
+          <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition"></i>
+        </div>
+      </a>
+
+      <!-- 2. ОХОТА НА МЕДВЕДЯ -->
+      <a href="events/bear.html" class="event-card glass-card rounded-3xl p-6 border border-amber-500/40 flex flex-col justify-between gap-5 group">
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg text-white text-xl">
+              <i class="fa-solid fa-paw"></i>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+              ГОТОВО К РАБОТЕ
+            </span>
+          </div>
+          <div>
+            <h2 class="text-lg font-extrabold text-white group-hover:text-amber-300 transition">🐻 Охота на Медведя</h2>
+            <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+              Подбор лидеров сборов, шкала заполненности ралли и распределение филлеров (Джесси, Джассер, Со Юн, Райна, Джеронимо) с пропорцией 10/20/70.
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center justify-between pt-3 border-t border-slate-800 text-xs font-bold text-amber-400">
+          <span>Открыть конструктор Медведя</span>
+          <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition"></i>
+        </div>
+      </a>
+
+      <!-- 3. ЛИТЕЙНАЯ / КАНЬОН -->
+      <a href="events/liteyka.html" class="event-card glass-card rounded-3xl p-6 border border-sky-500/40 flex flex-col justify-between gap-5 group">
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-500 to-cyan-600 flex items-center justify-center shadow-lg text-white text-xl">
+              <i class="fa-solid fa-industry"></i>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+              ГОТОВО К РАБОТЕ
+            </span>
+          </div>
+          <div>
+            <h2 class="text-lg font-extrabold text-white group-hover:text-sky-300 transition">🏭 Литейная / Каньон</h2>
+            <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+              Формирование сбалансированных Легионов 1 и 2 (30+10), защита от дублей, тактические отряды под 1v1 и 1v1v1, план фаз и облачная синхронизация штаба.
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center justify-between pt-3 border-t border-slate-800 text-xs font-bold text-sky-400">
+          <span>Открыть конструктор Литейной / Каньона</span>
+          <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition"></i>
+        </div>
+      </a>
+
+      <!-- 4. ПРОИЗВОЛЬНЫЙ РЕЙД (В РАЗРАБОТКЕ) -->
+      <div class="glass-card rounded-3xl p-6 border border-slate-800/90 opacity-70 flex flex-col justify-between gap-5">
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="w-12 h-12 rounded-2xl bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-400 text-xl">
+              <i class="fa-solid fa-crosshairs"></i>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-slate-800 text-slate-400 border border-slate-700">
+              СКОРО (ЭТАП 3)
+            </span>
+          </div>
+          <div>
+            <h2 class="text-lg font-extrabold text-white">⚔️ Произвольный рейд / Крепость</h2>
+            <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+              Универсальный конструктор для нестандартных боевых задач с произвольным количеством групп и ручной настройкой пропорций.
+            </p>
+          </div>
+        </div>
+        <div class="text-xs font-mono text-slate-500 pt-3 border-t border-slate-800">Ожидает подключения</div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    const API_URL = 'hq:registry';
+
+    function getStoredPasscode() {
+      return HQ.session.getItem('harmony_passcode') || HQ.local.getItem('harmony_passcode') || '';
+    }
+
+    function applyHubSession(data) {
+      if (!data || !data.user || !data.user.isOfficer) {
+        alert('Доступ в Штаб Рейдов открыт только Владельцу и Офицерам!');
+        window.location.href = HQ.link('index.html');
+        return;
+      }
+      const u = data.user;
+      const roleLabel = u.role || 'Офицер';
+      document.getElementById('headerUserNick').textContent = `${u.nick} (${u.alliance || 'Основа'} • ${roleLabel})`;
+      const badge = document.getElementById('userRoleBadge');
+      badge.textContent = roleLabel;
+      if (u.isOwner) {
+        badge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40';
+      }
+      const activePlayers = (data.allPlayers || []).filter(p => (p.status || 'Активен') === 'Активен');
+      document.getElementById('hubPlayersCount').textContent = activePlayers.length;
+    }
+
+    function logoutPortal() {
+      HQ.session.removeItem('harmony_passcode');
+      HQ.local.removeItem('harmony_passcode');
+      HQ.session.removeItem('harmony_session_cache');
+      window.location.href = HQ.link('index.html');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const cached = HQ.session.getItem('harmony_session_cache');
+      if (cached) {
+        try { applyHubSession(JSON.parse(cached)); } catch (e) {}
+      }
+      const code = getStoredPasscode();
+      if (!code) { window.location.href = HQ.link('index.html'); return; }
+
+      HQ.request(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'sync', passcode: code, page: 'raids.html', userAgent: navigator.userAgent })
+      })
+        .then(r => r.json())
+        .then(res => {
+          if (res.ok) {
+            HQ.session.setItem('harmony_session_cache', JSON.stringify(res));
+            applyHubSession(res);
+          } else {
+            window.location.href = HQ.link('index.html');
+          }
+        });
+    });
+  </script>
+</body>
+</html>

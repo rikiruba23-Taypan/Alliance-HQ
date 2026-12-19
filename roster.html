@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alliance HQ — Таблица Альянса и Управление (Whiteout Survival)</title>
+<link rel="stylesheet" href="base.css">
+<script src="config.js"></script><script src="hq.js"></script>
+<style>
+    body { font-family: 'Inter', sans-serif; background-color: #060a12; color: #f1f5f9; }
+    .glass-card { background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(14px); border: 1px solid rgba(51, 65, 85, 0.65); }
+    .nav-pill.active { background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%); color: #ffffff; border-color: #38bdf8; box-shadow: 0 4px 16px rgba(2, 132, 199, 0.35); }
+    .filter-pill.active { background: #0284c7; color: #ffffff; border-color: #38bdf8; }
+    .log-tab-btn.active { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #060a12; font-weight: 800; border-color: #fbbf24; }
+  </style>
+<link rel="stylesheet" href="portal.css"></head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 selection:bg-sky-500 selection:text-white">
+
+  <!-- ==================== ШАПКА И ЕДИНОЕ МЕНЮ ==================== -->
+  <header class="sticky top-0 z-30 bg-slate-925/95 backdrop-blur-md border-b border-slate-800 px-4 py-2.5">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 flex items-center justify-center shadow-md border border-sky-400/30">
+          <i class="fa-solid fa-shield-halved text-white text-sm"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-sm tracking-tight text-white" data-hq-label>Alliance HQ</span>
+            <span id="userRoleBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">Офицер</span>
+          </div>
+          <div class="text-[11px] text-slate-400" id="headerUserNick">Проверка доступа...</div>
+        </div>
+      </div>
+
+      <!-- Единое меню навигации (все 7 вкладок) -->
+      <nav class="flex flex-wrap items-center gap-1.5 text-xs">
+        <a href="index.html" class="nav-pill px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white font-medium flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-id-card text-sky-400"></i>
+          <span>Моя карточка</span>
+        </a>
+        <a href="calculators.html" class="nav-pill px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white font-medium flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-calculator text-amber-400"></i>
+          <span>Калькуляторы</span>
+        </a>
+        <a href="map.html" class="nav-pill px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-sky-500/30 text-sky-200 hover:text-white font-medium flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-map-location-dot text-sky-400"></i>
+          <span>Карта Альянса</span>
+        </a>
+        <a href="ai.html" class="nav-pill px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-indigo-500/40 text-indigo-200 hover:text-white font-medium flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-robot text-indigo-400"></i>
+          <span>ИИ-Советник</span>
+        </a>
+        <a href="roster.html" id="navOfficerRoster" class="nav-pill active px-3 py-1.5 rounded-xl border border-transparent font-semibold flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-users-gear"></i>
+          <span>Таблица Альянса</span>
+        </a>
+        <a href="raids.html" id="navOfficerRaids" class="nav-pill px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-rose-500/30 text-rose-200 hover:text-white font-semibold flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-chess-knight text-rose-400"></i>
+          <span>Штаб Рейдов</span>
+        </a>
+        <a href="guides.html" class="nav-pill px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white font-medium flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-book-open text-emerald-400"></i>
+          <span>Гайды и Герои</span>
+        </a>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button onclick="syncAllData(true)" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs text-sky-300 transition flex items-center gap-1.5" title="Обновить данные из Google Таблицы">
+          <i id="syncIcon" class="fa-solid fa-rotate"></i>
+          <span class="hidden sm:inline">Обновить</span>
+        </button>
+        <button onclick="logoutPortal()" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-rose-950/70 border border-slate-700 text-xs text-slate-300 hover:text-rose-200 transition flex items-center gap-1.5">
+          <i class="fa-solid fa-right-from-bracket text-rose-400"></i>
+          <span>Выйти</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== ОСНОВНОЙ КОНТЕНТ ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
+
+    <!-- БЛОК БЫСТРЫХ КАРТОЧЕК СТАТИСТИКИ -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="glass-card rounded-2xl p-4 border border-slate-800">
+        <div class="text-[11px] text-slate-400">Бойцов в выборке</div>
+        <div id="statTotalPlayers" class="text-2xl font-extrabold font-mono text-white mt-0.5">0</div>
+      </div>
+      <div class="glass-card rounded-2xl p-4 border border-slate-800">
+        <div class="text-[11px] text-slate-400">Активных / В строю</div>
+        <div id="statActivePlayers" class="text-2xl font-extrabold font-mono text-emerald-400 mt-0.5">0</div>
+      </div>
+      <div class="glass-card rounded-2xl p-4 border border-slate-800">
+        <div class="text-[11px] text-slate-400">Кристальных печей (💎)</div>
+        <div id="statCrystalPlayers" class="text-2xl font-extrabold font-mono text-amber-300 mt-0.5">0</div>
+      </div>
+      <div class="glass-card rounded-2xl p-4 border border-slate-800">
+        <div class="text-[11px] text-slate-400">Нужно обновить (>3 дн.)</div>
+        <div id="statOutdatedPlayers" class="text-2xl font-extrabold font-mono text-rose-400 mt-0.5">0</div>
+      </div>
+    </section>
+
+    <!-- БЛОК УПРАВЛЕНИЯ: ДОБАВЛЕНИЕ, ДЕАКТИВАЦИЯ И СООБЩЕНИЕ ИГРОКУ -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+      <!-- 1. Добавление нового игрока -->
+      <div class="glass-card rounded-2xl p-4 border border-slate-800 space-y-3">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-400 flex items-center gap-2">
+          <i class="fa-solid fa-user-plus"></i> Добавить нового игрока
+        </h3>
+        <form onsubmit="handleAddMember(event)" class="space-y-2.5 text-xs">
+          <div class="grid grid-cols-2 gap-2">
+            <input id="newMemberNick" type="text" required placeholder="Ник игрока *" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:border-sky-500 focus:outline-none" />
+            <input id="newMemberId" type="text" placeholder="Неизменный ID" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 font-mono text-amber-300 focus:border-sky-500 focus:outline-none" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="newMemberAlliance" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+              <option value="Основа">Альянс: Основа</option>
+              <option value="Академия">Альянс: Академия</option>
+            </select>
+            <select id="newMemberRole" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 font-mono text-white">
+              <option value="Боец" selected>Роль: Боец</option>
+              <option value="Офицер">Роль: Офицер</option>
+              <option value="Владелец" id="optAddOwner">Роль: Владелец</option>
+            </select>
+          </div>
+          <button id="addMemberBtn" type="submit" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold text-white shadow transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-plus"></i><span>Создать карточку и выдать код</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- 2. Быстрая деактивация / изменение статуса игрока -->
+      <div class="glass-card rounded-2xl p-4 border border-slate-800 space-y-3">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-rose-400 flex items-center gap-2">
+          <i class="fa-solid fa-user-lock"></i> Деактивация / Статус игрока
+        </h3>
+        <div class="space-y-2.5 text-xs">
+          <div class="relative flex items-center">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 text-slate-500 text-[11px] pointer-events-none"></i>
+            <input id="deactivateSearchInput" type="text" autocomplete="off" oninput="populateDeactivateDropdown()"
+              placeholder="Поиск по нику или ID..."
+              class="w-full bg-slate-900 border border-slate-700 focus:border-rose-400 rounded-xl pl-8 pr-7 py-2 text-white placeholder-slate-500 focus:outline-none" />
+            <button id="deactivateSearchClearBtn" type="button" onclick="clearDeactivateSearch()" title="Очистить поиск"
+              class="hidden absolute right-2.5 text-slate-400 hover:text-rose-400 text-xs">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+          <select id="deactivateSelectPlayer" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+            <option value="">— Выберите игрока из списка —</option>
+          </select>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="handleQuickStatusChange('Деактивирован')" class="py-2 rounded-xl bg-rose-900/60 hover:bg-rose-800 border border-rose-500/40 font-bold text-rose-200 transition flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-ban"></i><span>Деактивировать</span>
+            </button>
+            <button type="button" onclick="handleQuickStatusChange('Активен')" class="py-2 rounded-xl bg-slate-800 hover:bg-emerald-900/50 border border-slate-700 font-bold text-emerald-300 transition flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-check"></i><span>Вернуть в строй</span>
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-tight">
+            Деактивированный игрок не может войти на портал и не учитывается в автосборах рейдов.
+          </p>
+        </div>
+      </div>
+
+      <!-- 3. Отправка сообщения игроку от имени руководства -->
+      <div class="glass-card rounded-2xl p-4 border border-slate-800 space-y-3">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-sky-400 flex items-center gap-2">
+          <i class="fa-solid fa-envelope-open-text"></i> Сообщение игроку от Штаба
+        </h3>
+        <div class="space-y-2.5 text-xs">
+          <select id="messageSelectPlayer" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+            <option value="">— Выберите получателя —</option>
+          </select>
+          <textarea id="quickMessageInput" rows="3" placeholder="Текст уведомления или объявления (поддерживает переносы строк)..."
+            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:border-sky-500 focus:outline-none resize-y leading-relaxed"></textarea>
+          <button type="button" onclick="handleQuickSendMessage()" class="w-full py-2 rounded-xl bg-sky-600 hover:bg-sky-500 font-bold text-white shadow transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-paper-plane"></i><span>Отправить уведомление</span>
+          </button>
+          <p class="text-[11px] text-slate-400 leading-tight">
+            Сообщение появится во всплывающем окне при входе на портал.
+          </p>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ОСНОВНАЯ ТАБЛИЦА АЛЬЯНСА -->
+    <section class="glass-card rounded-3xl p-5 sm:p-6 shadow-xl border border-slate-800 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
+        <div>
+          <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
+            <i class="fa-solid fa-table-list text-amber-400"></i> Сводная Таблица Альянса
+          </h2>
+          <p class="text-xs text-slate-400">Нажмите на кнопку «Арсенал» в строке бойца для просмотра его 65 героев и ТОП-снаряжения.</p>
+        </div>
+
+        <!-- Фильтр подразделений (для Владельца доступны Все / Основа / Академия, для Офицера — свой альянс) -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div id="allianceFilterGroup" class="flex items-center bg-slate-900 p-1 rounded-xl border border-slate-800 text-xs">
+            <button type="button" id="filterAllBtn" onclick="setAllianceFilter('ALL')" class="filter-pill px-3 py-1 rounded-lg font-semibold text-slate-300 transition">Все</button>
+            <button type="button" id="filterMainBtn" onclick="setAllianceFilter('Основа')" class="filter-pill active px-3 py-1 rounded-lg font-semibold text-slate-300 transition">Основа</button>
+            <button type="button" id="filterAcadBtn" onclick="setAllianceFilter('Академия')" class="filter-pill px-3 py-1 rounded-lg font-semibold text-slate-300 transition">Академия</button>
+          </div>
+
+          <select id="statusFilterSelect" onchange="renderRosterTable()" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-200">
+            <option value="ALL">Все статусы</option>
+            <option value="Активен" selected>Только Активные</option>
+            <option value="Деактивирован">Деактивированные / Бан</option>
+          </select>
+
+          <div class="relative">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-500 text-xs"></i>
+            <input id="rosterSearchInput" type="text" oninput="renderRosterTable()" placeholder="Поиск по нику или ID..."
+              class="bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-xl pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none w-48 sm:w-56" />
+          </div>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-slate-800 text-slate-400 font-mono text-[11px] uppercase bg-slate-900/60">
+              <th class="py-3 px-3">Боец / ID</th>
+              <th class="py-3 px-2.5">Альянс</th>
+              <th class="py-3 px-2.5">Роль</th>
+              <th class="py-3 px-2.5">Статус</th>
+              <th class="py-3 px-2.5">Печь / Тир</th>
+              <th class="py-3 px-2.5 text-right">Сбор (Лидер)</th>
+              <th class="py-3 px-2.5 text-right">Марш (Филлер)</th>
+              <th class="py-3 px-2.5">ТОП-снаряжение / Герои</th>
+              <th class="py-3 px-2.5">Сообщение</th>
+              <th class="py-3 px-2.5">Обновлено</th>
+              <th class="py-3 px-3 text-right">Действия</th>
+            </tr>
+          </thead>
+          <tbody id="rosterTableBody" class="divide-y divide-slate-800/70">
+            <tr>
+              <td colspan="11" class="py-8 text-center text-slate-400">Загрузка данных альянса...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ЖУРНАЛ БЕЗОПАСНОСТИ + РЕЙТИНГ АКТИВНОСТИ УЧАСТНИКОВ -->
+    <section class="glass-card rounded-3xl p-5 sm:p-6 border border-slate-800 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
+        <div class="flex flex-wrap items-center gap-3">
+          <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+            <i class="fa-solid fa-user-secret text-rose-400"></i>
+            <span>Журнал безопасности и лог событий</span>
+          </h3>
+
+          <div class="flex items-center gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800">
+            <button type="button" id="btnShowActivity" onclick="switchSecurityTab('activity')"
+              class="log-tab-btn px-3 py-1 rounded-lg border border-amber-500/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 text-xs font-semibold transition flex items-center gap-1.5">
+              <span>📊 Активность</span>
+            </button>
+            <button type="button" id="btnShowLogs" onclick="switchSecurityTab('logs')"
+              class="log-tab-btn active px-3 py-1 rounded-lg border border-transparent text-xs font-semibold transition flex items-center gap-1.5">
+              <i class="fa-solid fa-list-ul"></i>
+              <span>Хронология логов</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div id="activitySearchWrapper" class="hidden relative">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-2 text-slate-500 text-[11px]"></i>
+            <input id="activitySearchInput" type="text" oninput="renderActivityLeaderboard()" placeholder="Поиск участника..."
+              class="bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-xl pl-8 pr-3 py-1 text-xs text-white placeholder-slate-500 focus:outline-none w-44" />
+          </div>
+          <span id="securitySubCaption" class="text-[11px] text-slate-400 font-mono">Сводка по журналу событий</span>
+        </div>
+      </div>
+
+      <!-- ВКЛАДКА 1: ХРОНОЛОГИЯ ЛОГОВ БЕЗОПАСНОСТИ -->
+      <div id="logsChronologyView" class="max-h-72 overflow-y-auto border border-slate-800 rounded-2xl bg-slate-950/60">
+        <table class="w-full text-left text-[11px] border-collapse">
+          <thead class="sticky top-0 bg-slate-900 text-slate-400 font-mono uppercase">
+            <tr>
+              <th class="py-2.5 px-3">Время (МСК)</th>
+              <th class="py-2.5 px-3">Игрок</th>
+              <th class="py-2.5 px-3">Альянс / Роль</th>
+              <th class="py-2.5 px-3">Событие</th>
+              <th class="py-2.5 px-3">Детали</th>
+            </tr>
+          </thead>
+          <tbody id="securityLogsBody" class="divide-y divide-slate-800/60 font-mono text-slate-300">
+            <tr><td colspan="5" class="py-4 text-center text-slate-500">Логи загружаются...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ВКЛАДКА 2: ТАБЛИЦА РЕЙТИНГА АКТИВНОСТИ КАЖДОГО УЧАСТНИКА -->
+      <div id="activityLeaderboardView" class="hidden space-y-3">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
+            <div class="text-[10px] text-slate-400">Активных на портале</div>
+            <div id="actStatVisited" class="text-lg font-extrabold font-mono text-emerald-400 mt-0.5">0</div>
+          </div>
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
+            <div class="text-[10px] text-slate-400">Ни разу не заходили</div>
+            <div id="actStatNever" class="text-lg font-extrabold font-mono text-rose-400 mt-0.5">0</div>
+          </div>
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
+            <div class="text-[10px] text-slate-400">Всего входов (✅)</div>
+            <div id="actStatLogins" class="text-lg font-extrabold font-mono text-sky-300 mt-0.5">0</div>
+          </div>
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
+            <div class="text-[10px] text-slate-400">Обновлений карточек (✏️)</div>
+            <div id="actStatUpdates" class="text-lg font-extrabold font-mono text-amber-300 mt-0.5">0</div>
+          </div>
+        </div>
+
+        <div class="max-h-96 overflow-y-auto border border-slate-800 rounded-2xl bg-slate-950/60">
+          <table class="w-full text-left text-[11px] border-collapse">
+            <thead class="sticky top-0 bg-slate-900 text-slate-400 font-mono uppercase">
+              <tr>
+                <th class="py-2.5 px-3">#</th>
+                <th class="py-2.5 px-3">Участник / ID</th>
+                <th class="py-2.5 px-2.5">Альянс / Роль</th>
+                <th class="py-2.5 px-2.5 text-center">Всего действий</th>
+                <th class="py-2.5 px-2.5 text-center">Входов (✅)</th>
+                <th class="py-2.5 px-2.5 text-center">Обновлений (✏️)</th>
+                <th class="py-2.5 px-2.5 text-center">Страниц (👁️)</th>
+                <th class="py-2.5 px-2.5 text-center">Штаб (⚙️)</th>
+                <th class="py-2.5 px-3">Последнее действие</th>
+                <th class="py-2.5 px-3 text-right">Последний визит (МСК)</th>
+              </tr>
+            </thead>
+            <tbody id="activityTableBody" class="divide-y divide-slate-800/60 font-mono text-slate-200">
+              <tr><td colspan="10" class="py-6 text-center text-slate-500">Подсчёт рейтинга активности...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== МОДАЛЬНОЕ ОКНО: ИНСПЕКТОР АРСЕНАЛА ИГРОКА ==================== -->
+  <div id="arsenalModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-card max-w-4xl w-full rounded-3xl p-6 space-y-5 border border-slate-700 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div>
+          <h3 id="arsenalModalTitle" class="text-base font-extrabold text-white">Арсенал бойца</h3>
+          <p id="arsenalModalSub" class="text-xs text-slate-400 font-mono mt-0.5"></p>
+        </div>
+        <button type="button" onclick="document.getElementById('arsenalModal').classList.add('hidden')" class="text-slate-400 hover:text-white text-base p-1">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="space-y-2">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-sky-400">Перекидное ТОП-снаряжение игрока</h4>
+        <div id="arsenalTopEqGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs"></div>
+      </div>
+
+      <div class="space-y-2">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400">Настроенные герои в арсенале</h4>
+        <div id="arsenalHeroesList" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 text-xs"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== МОДАЛЬНОЕ ОКНО: РЕДАКТИРОВАНИЕ ИГРОКА ==================== -->
+  <div id="editMemberModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-card max-w-lg w-full rounded-3xl p-6 space-y-4 border border-slate-700">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+        <h3 class="text-base font-extrabold text-white">Редактирование карточки бойца</h3>
+        <button type="button" onclick="document.getElementById('editMemberModal').classList.add('hidden')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <form onsubmit="handleSaveOfficerEdit(event)" class="space-y-3 text-xs">
+        <input type="hidden" id="editOriginalNick" />
+        <input type="hidden" id="editOriginalId" />
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-400 mb-1">Ник игрока</label>
+            <input id="editNick" type="text" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">
+              Неизменный ID игрока <span class="text-[10px] text-slate-500">(только просмотр)</span>
+            </label>
+            <div class="relative flex items-center">
+              <input id="editPlayerId" type="text" readonly tabindex="-1" placeholder="Не назначен"
+                class="w-full bg-slate-950/90 border border-slate-800 rounded-xl px-3 py-2 pr-8 font-mono text-amber-300/90 cursor-not-allowed select-all focus:outline-none" />
+              <i class="fa-solid fa-lock absolute right-3 text-slate-600 text-[11px]" title="ID защищён от изменения"></i>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-slate-400 mb-1">Альянс</label>
+            <select id="editAlliance" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-white">
+              <option value="Основа">Основа</option>
+              <option value="Академия">Академия</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Роль</label>
+            <select id="editRole" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 font-mono text-white">
+              <option value="Боец">Боец</option>
+              <option value="Офицер">Офицер</option>
+              <option value="Владелец" id="optEditOwner">Владелец</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Статус</label>
+            <select id="editStatus" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-white">
+              <option value="Активен">Активен</option>
+              <option value="Деактивирован">Деактивирован</option>
+              <option value="Бан">Бан</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-400 mb-1">Уровень печи</label>
+            <input id="editFurnace" type="text" placeholder="Напр: 30 (Крист)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Тир войск</label>
+            <input id="editTier" type="text" placeholder="Напр: T10 (Крист)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-slate-400 mb-1">Сбор (Лидер)</label>
+            <input id="editRally" type="number" min="0" step="1" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 font-mono text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Марш (Филлер)</label>
+            <input id="editMarch" type="number" min="0" step="1" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 font-mono text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Посещаемость (%)</label>
+            <input id="editAttendance" required type="number" min="0" max="100" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 font-mono text-white" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-slate-400 mb-1">Сообщение игроку от штаба</label>
+          <input id="editOfficerMessage" type="text" placeholder="Уведомление или задача для бойца..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-800">
+          <button type="button" onclick="document.getElementById('editMemberModal').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-900 text-slate-300">Отмена</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold text-white">Сохранить изменения</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== МОДАЛЬНОЕ ОКНО ПОКАЗА ВЫДАННОГО КОДА ДОСТУПА ==================== -->
+  <div id="passcodeNoticeModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-card max-w-md w-full rounded-3xl p-6 space-y-4 border border-emerald-500/50 text-center shadow-2xl">
+      <div class="w-12 h-12 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center mx-auto text-xl">
+        <i class="fa-solid fa-key"></i>
+      </div>
+      <h3 id="passModalTitle" class="text-base font-extrabold text-white">Индивидуальный код доступа создан</h3>
+      <p class="text-xs text-slate-300">Скопируйте и отправьте этот код игроку в личные сообщения (в общей таблице коды скрыты для безопасности):</p>
+      <div id="passModalCodeBox" class="bg-slate-950 border border-emerald-500/40 rounded-2xl py-3 px-4 font-mono text-lg font-extrabold text-emerald-300 tracking-wider select-all">
+        FGT-XXXXX
+      </div>
+      <button type="button" onclick="copyGeneratedPasscode()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition">
+        Скопировать код и закрыть
+      </button>
+    </div>
+  </div>
+
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 bg-slate-900 border border-sky-500/50 text-sky-200 text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xl opacity-0 transition-opacity pointer-events-none">
+    Успешно!
+  </div>
+
+  <script>
+    const API_URL = 'hq:registry';
+    let allPlayersList = [];
+    let allLogsList = [];
+    let currentOfficer = null;
+    let activeAllianceFilter = 'Основа';
+    let currentSecurityTab = 'logs';
+
+    const ALL_HEROES_MAP = {
+      'смит': 'Смит (G1)', 'юджин': 'Юджин (G1)', 'чарли': 'Чарли (G1)', 'клорис': 'Клорис (G1)',
+      'сергей': 'Сергей (G1)', 'джесси': 'Джесси (G1)', 'патрик': 'Патрик (G1)', 'лумак_бокан': 'Лумак Бокан (G1)',
+      'лин_сюэ': 'Лин Сюэ (G1)', 'джина': 'Джина (G1)', 'бахити': 'Бахити (G1)', 'джассер': 'Джассер (G1)',
+      'со_юн': 'Со Юн (G1)', 'наталия': 'Наталия (G1)', 'молли': 'Молли (G1)', 'джеронимо': 'Джеронимо (G1)',
+      'зинман': 'Зинман (G1)', 'флинт': 'Флинт (G2)', 'филли': 'Филли (G2)', 'алонсо': 'Алонсо (G2)',
+      'логан': 'Логан (G3)', 'миа': 'Мия (G3)', 'грег': 'Грег (G3)', 'яхмос': 'Яхмос (G4)',
+      'рейна': 'Райна (G4)', 'линн': 'Линн (G4)', 'гектор': 'Гектор (G5)', 'нора': 'Нора (G5)',
+      'гвен': 'Гвен (G5)', 'ву_минг': 'Ву Минг (G6)', 'рене': 'Рене (G6)', 'уэйн': 'Уэйн (G6)',
+      'эдит': 'Эдит (G7)', 'гордон': 'Гордон (G7)', 'брэдли': 'Брэдли (G7)', 'гатот': 'Гатот (G8)',
+      'соня': 'Соня (G8)', 'гендрик': 'Гендрик (G8)', 'магнус': 'Магнус (G9)', 'фред': 'Фред (G9)',
+      'ксура': 'Ксура (G9)', 'грегори': 'Грегори (G10)', 'фрея': 'Фрея (G10)', 'бланшет': 'Бланшет (G10)',
+      'элеонора': 'Элеонора (G11)', 'ллойд': 'Ллойд (G11)', 'руфус': 'Руфус (G11)', 'гервор': 'Гервор (G12)',
+      'карол': 'Карол (G12)', 'лигейя': 'Лигейя (G12)', 'гисела': 'Гисела (G13)', 'флора': 'Флора (G13)',
+      'вулканс': 'Вулканс (G13)', 'элиф': 'Элиф (G14)', 'доминик': 'Доминик (G14)', 'кара': 'Кара (G14)',
+      'хэнк': 'Хэнк (G15)', 'эстрелла': 'Эстрелла (G15)', 'вивека': 'Вивека (G15)', 'сейгель': 'Сейгель (G16)',
+      'урсар': 'Урсар (G16)', 'эйслинг': 'Эйслинг (G16)', 'эйден': 'Эйден (G17)', 'берта': 'Берта (G17)',
+      'элеанор': 'Элеанор (G17)'
+    };
+
+    function getStoredPasscode() {
+      return HQ.session.getItem('harmony_passcode') || HQ.local.getItem('harmony_passcode') || '';
+    }
+
+    async function callHarmonyApi(payload) {
+      const limitSave = payload.action === 'save_card_v11' && typeof AbortController !== 'undefined';
+      const controller = limitSave ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 45000) : null;
+      try {
+        const res = await HQ.request(API_URL, {
+          ...(controller ? {signal:controller.signal} : {}),
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ ...payload, page: 'roster.html', userAgent: navigator.userAgent })
+        });
+        const result = await res.json();
+        if (payload.action === 'save_card_v11' && !result.ok && String(result.error).includes('Неизвестный запрос')) {
+          result.error = 'Обновление сервера ещё не завершено. Повторите сохранение позже.';
+        }
+        return result;
+      } finally {
+        if (timer !== null) clearTimeout(timer);
+      }
+    }
+
+    function checkIsOutdated(dateStr) {
+      if (!dateStr || dateStr === 'Ещё не сохранялось' || dateStr === '—') return true;
+      const parts = dateStr.match(/(\d{2})\.(\d{2})\.(\d{4})\s+(\d{2}):(\d{2}):(\d{2})/);
+      if (!parts) return false;
+      const updatedDate = new Date(
+        Number(parts[3]), Number(parts[2]) - 1, Number(parts[1]),
+        Number(parts[4]), Number(parts[5]), Number(parts[6])
+      );
+      return (Date.now() - updatedDate.getTime()) > (3 * 24 * 60 * 60 * 1000);
+    }
+
+    function setAllianceFilter(filterVal) {
+      activeAllianceFilter = filterVal;
+      document.getElementById('filterAllBtn').classList.toggle('active', filterVal === 'ALL');
+      document.getElementById('filterMainBtn').classList.toggle('active', filterVal === 'Основа');
+      document.getElementById('filterAcadBtn').classList.toggle('active', filterVal === 'Академия');
+      populateOfficerDropdowns();
+      renderRosterTable();
+      renderActivityLeaderboard();
+    }
+
+    function switchSecurityTab(tabName) {
+      currentSecurityTab = tabName;
+      const isActivity = (tabName === 'activity');
+
+      document.getElementById('btnShowActivity').classList.toggle('active', isActivity);
+      document.getElementById('btnShowLogs').classList.toggle('active', !isActivity);
+
+      document.getElementById('activityLeaderboardView').classList.toggle('hidden', !isActivity);
+      document.getElementById('logsChronologyView').classList.toggle('hidden', isActivity);
+      document.getElementById('activitySearchWrapper').classList.toggle('hidden', !isActivity);
+
+      document.getElementById('securitySubCaption').textContent = isActivity
+        ? 'Рейтинг участников по действиям'
+        : `Записей в выборке: ${allLogsList.length}`;
+
+      if (isActivity) renderActivityLeaderboard();
+    }
+
+    function clearDeactivateSearch() {
+      const inp = document.getElementById('deactivateSearchInput');
+      if (inp) {
+        inp.value = '';
+        inp.focus();
+      }
+      populateDeactivateDropdown();
+    }
+
+    function populateDeactivateDropdown() {
+      const deactSel = document.getElementById('deactivateSelectPlayer');
+      const searchInp = document.getElementById('deactivateSearchInput');
+      const clearBtn = document.getElementById('deactivateSearchClearBtn');
+      if (!deactSel) return;
+
+      const rawQ = (searchInp ? searchInp.value : '').trim();
+      const q = rawQ.toLowerCase().replace(/ё/g, 'е');
+      if (clearBtn) clearBtn.classList.toggle('hidden', rawQ.length === 0);
+
+      // Разграничение доступа: Боец — никого, Офицер — только свой альянс, Владелец — всех
+      if (!currentOfficer || (!currentOfficer.isOwner && !currentOfficer.isOfficer)) {
+        deactSel.innerHTML = '<option value="">— Нет доступа —</option>';
+        return;
+      }
+
+      const prevSelected = deactSel.value;
+      const myAlliance = currentOfficer.alliance || 'Основа';
+
+      const filtered = allPlayersList.filter(p => {
+        const pAlliance = p.alliance || 'Основа';
+        const pRole = String(p.role || 'Боец').trim();
+
+        // Жёсткая защита: Владельца и самого себя нельзя деактивировать никому
+        if (pRole === 'Владелец') return false;
+        const isSelf = (currentOfficer.playerId && p.playerId && String(p.playerId) === String(currentOfficer.playerId)) ||
+                       (String(p.nick || '').trim().toLowerCase() === String(currentOfficer.nick || '').trim().toLowerCase());
+        if (isSelf) return false;
+
+        // Офицер видит всех участников своего альянса (кроме Владельца и самого себя)
+        if (!currentOfficer.isOwner) {
+          if (pAlliance !== myAlliance) return false;
+        } else if (activeAllianceFilter !== 'ALL' && pAlliance !== activeAllianceFilter) {
+          return false;
+        }
+
+        if (q) {
+          const normNick = String(p.nick || '').toLowerCase().replace(/ё/g, 'е');
+          const normId = String(p.playerId || '').toLowerCase();
+          if (!normNick.includes(q) && !normId.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const optionsHtml = filtered.map(p => {
+        const keyVal = p.playerId ? `ID:${p.playerId}` : `NICK:${p.nick}`;
+        return `<option value="${keyVal}">${p.nick} [${p.alliance || 'Основа'} • ${p.role || 'Боец'} • ${p.status || 'Активен'}]</option>`;
+      }).join('');
+
+      const scopeLabel = !currentOfficer.isOwner
+        ? myAlliance
+        : (activeAllianceFilter === 'ALL' ? 'Все' : activeAllianceFilter);
+
+      const headerOpt = filtered.length === 0
+        ? '<option value="">— Игроки не найдены —</option>'
+        : `<option value="">— Выберите игрока (${scopeLabel}: ${filtered.length}) —</option>`;
+
+      deactSel.innerHTML = headerOpt + optionsHtml;
+
+      // Если по поиску остался ровно 1 игрок — сразу выбираем его
+      if (q && filtered.length === 1) {
+        const only = filtered[0];
+        deactSel.value = only.playerId ? `ID:${only.playerId}` : `NICK:${only.nick}`;
+      } else if (prevSelected && Array.from(deactSel.options).some(o => o.value === prevSelected)) {
+        deactSel.value = prevSelected;
+      }
+    }
+
+    function populateOfficerDropdowns() {
+      const msgSel = document.getElementById('messageSelectPlayer');
+
+      populateDeactivateDropdown();
+
+      const filtered = allPlayersList.filter(p =>
+        activeAllianceFilter === 'ALL' || (p.alliance || 'Основа') === activeAllianceFilter
+      );
+
+      const playerOptionsHtml = filtered.map(p => {
+        const keyVal = p.playerId ? `ID:${p.playerId}` : `NICK:${p.nick}`;
+        return `<option value="${keyVal}">${p.nick} [${p.alliance || 'Основа'} • ${p.role || 'Боец'} • ${p.status || 'Активен'}]</option>`;
+      }).join('');
+
+      let massOptions = '';
+      if (currentOfficer && currentOfficer.isOwner) {
+        massOptions = `
+          <optgroup label="📢 Массовая рассылка">
+            <option value="MASS:Все">📢 ВСЕМ участникам (Основа + Академия)</option>
+            <option value="MASS:Основа">📢 Всем в альянсе «Основа»</option>
+            <option value="MASS:Академия">📢 Всем в альянсе «Академия»</option>
+          </optgroup>
+        `;
+      } else if (currentOfficer) {
+        const myAll = currentOfficer.alliance || 'Основа';
+        massOptions = `
+          <optgroup label="📢 Массовая рассылка">
+            <option value="MASS:${myAll}">📢 Всем в моём альянсе (${myAll})</option>
+          </optgroup>
+        `;
+      }
+
+      msgSel.innerHTML = '<option value="">— Выберите получателя или рассылку —</option>' + massOptions +
+        '<optgroup label="👤 Личное сообщение бойцу">' + playerOptionsHtml + '</optgroup>';
+    }
+
+    function applyRosterSession(data, autoSetAlliance = false) {
+      if (!data || !data.user || !data.user.isOfficer) {
+        alert('Доступ к Таблице Альянса открыт только Владельцу и Офицерам!');
+        window.location.href = HQ.link('index.html');
+        return;
+      }
+
+      currentOfficer = data.user;
+      allPlayersList = data.allPlayers || [];
+      allLogsList = data.logs || [];
+
+      const roleLabel = currentOfficer.role || 'Офицер';
+      document.getElementById('headerUserNick').textContent =
+        `${currentOfficer.nick} (${currentOfficer.alliance || 'Основа'} • ${roleLabel})`;
+      const badge = document.getElementById('userRoleBadge');
+      badge.textContent = roleLabel;
+      if (currentOfficer.isOwner) {
+        badge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40';
+      } else {
+        badge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/40';
+        // Офицер управляет только своим подразделением
+        document.getElementById('filterAllBtn').classList.add('hidden');
+        document.getElementById('optAddOwner').classList.add('hidden');
+        document.getElementById('optEditOwner').classList.add('hidden');
+        document.getElementById('newMemberAlliance').value = currentOfficer.alliance || 'Основа';
+        document.getElementById('newMemberAlliance').disabled = true;
+      }
+
+      if (autoSetAlliance && currentOfficer.alliance) {
+        setAllianceFilter(currentOfficer.isOwner ? 'ALL' : currentOfficer.alliance);
+      } else {
+        populateOfficerDropdowns();
+        renderRosterTable();
+      }
+
+      renderLogs(allLogsList);
+      renderActivityLeaderboard();
+    }
+
+    function renderRosterTable() {
+      const tbody = document.getElementById('rosterTableBody');
+      const search = (document.getElementById('rosterSearchInput').value || '').trim().toLowerCase();
+      const statusFilter = document.getElementById('statusFilterSelect').value;
+
+      const filtered = allPlayersList.filter(p => {
+        const pAlliance = p.alliance || 'Основа';
+        if (activeAllianceFilter !== 'ALL' && pAlliance !== activeAllianceFilter) return false;
+
+        const st = p.status || 'Активен';
+        if (statusFilter === 'Активен' && st !== 'Активен') return false;
+        if (statusFilter === 'Деактивирован' && st === 'Активен') return false;
+
+        if (search) {
+          const matchNick = (p.nick || '').toLowerCase().includes(search);
+          const matchId = (p.playerId || '').toLowerCase().includes(search);
+          if (!matchNick && !matchId) return false;
+        }
+        return true;
+      });
+
+      const totalInAlliance = allPlayersList.filter(p => activeAllianceFilter === 'ALL' || (p.alliance || 'Основа') === activeAllianceFilter);
+      document.getElementById('statTotalPlayers').textContent = filtered.length;
+      document.getElementById('statActivePlayers').textContent = totalInAlliance.filter(p => (p.status || 'Активен') === 'Активен').length;
+      document.getElementById('statCrystalPlayers').textContent = filtered.filter(p =>
+        String(p.furnaceLevel || '').toLowerCase().includes('крист') || String(p.troopTier || '').toLowerCase().includes('крист')
+      ).length;
+      document.getElementById('statOutdatedPlayers').textContent = filtered.filter(p => checkIsOutdated(p.updatedAt)).length;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-slate-500">Бойцы по заданному фильтру не найдены</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(p => {
+        const heroesObj = p.heroesData || {};
+        const configuredKeys = Object.keys(heroesObj).filter(k => !k.startsWith('_') && heroesObj[k] && heroesObj[k].configured);
+        const isOutdated = checkIsOutdated(p.updatedAt);
+        const isActive = (p.status || 'Активен') === 'Активен';
+        const safeNick = (p.nick || '').replace(/'/g, "\\'");
+        const safeId = (p.playerId || '').replace(/'/g, "\\'");
+        const roleName = p.role || 'Боец';
+
+        const roleBadgeCls = roleName === 'Владелец'
+          ? 'text-amber-300 font-extrabold'
+          : roleName === 'Офицер'
+          ? 'text-purple-300 font-bold'
+          : 'text-slate-300';
+
+        return `
+          <tr class="hover:bg-slate-900/50 transition ${!isActive ? 'opacity-55 bg-rose-950/10' : ''}">
+            <td class="py-3 px-3">
+              <div class="font-bold text-white">${p.nick || '—'}</div>
+              <div class="text-[10px] font-mono text-amber-300">ID: ${p.playerId || 'не указан'}</div>
+            </td>
+            <td class="py-3 px-2.5">
+              <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${
+                (p.alliance || 'Основа') === 'Основа'
+                  ? 'bg-sky-500/15 text-sky-300 border border-sky-500/30'
+                  : 'bg-purple-500/15 text-purple-300 border border-purple-500/30'
+              }">${p.alliance || 'Основа'}</span>
+            </td>
+            <td class="py-3 px-2.5 font-mono ${roleBadgeCls}">${roleName}</td>
+            <td class="py-3 px-2.5">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                isActive ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+              }">${p.status || 'Активен'}</span>
+            </td>
+            <td class="py-3 px-2.5 font-mono">
+              <div class="text-sky-300">Печь: <b>${p.furnaceLevel || '—'}</b></div>
+              <div class="text-rose-300 text-[11px]">Войска: <b>${p.troopTier || '—'}</b></div>
+            </td>
+            <td class="py-3 px-2.5 text-right font-mono font-bold text-amber-300">
+              ${p.rallyCap ? Number(p.rallyCap).toLocaleString('ru-RU') : '0'}
+            </td>
+            <td class="py-3 px-2.5 text-right font-mono font-bold text-slate-200">
+              ${p.marchCap ? Number(p.marchCap).toLocaleString('ru-RU') : '0'}
+              <div class="text-[10px] text-slate-400 font-normal">${p.marchesCount || 5} маршей</div>
+            </td>
+            <td class="py-3 px-2.5">
+              <button type="button" onclick="openPlayerArsenal('${safeId}', '${safeNick}')"
+                class="px-2.5 py-1 rounded-xl bg-slate-900 hover:bg-sky-950 border border-sky-500/30 text-sky-300 font-mono text-[11px] transition flex items-center gap-1.5">
+                <i class="fa-solid fa-shield-halved"></i>
+                <span>Арсенал (${configuredKeys.length}/65)</span>
+              </button>
+            </td>
+            <td class="py-3 px-2.5 max-w-[180px]">
+              ${p.officerMessage
+                ? `<div class="text-[11px] text-amber-200 truncate" title="${String(p.officerMessage).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}">${String(p.officerMessage).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>`
+                : `<span class="text-slate-600 text-[11px]">—</span>`
+              }
+            </td>
+            <td class="py-3 px-2.5 font-mono text-[11px]">
+              <div class="${isOutdated ? 'text-rose-400 font-bold' : 'text-slate-300'}">
+                ${p.updatedAt || 'Никогда'}
+              </div>
+              ${isOutdated ? '<span class="text-[9px] text-rose-400">Устарело (>3 дн.)</span>' : ''}
+            </td>
+            <td class="py-3 px-3 text-right">
+              <div class="flex items-center justify-end gap-1">
+                <button type="button" onclick="promptMessageToPlayer('${safeId}', '${safeNick}')"
+                  class="p-1.5 rounded-lg bg-slate-900 hover:bg-sky-900/60 border border-slate-700 text-sky-400" title="Отправить сообщение бойцу">
+                  <i class="fa-solid fa-envelope"></i>
+                </button>
+                <button type="button" onclick="openEditMemberModal('${safeId}', '${safeNick}')"
+                  class="p-1.5 rounded-lg bg-slate-900 hover:bg-amber-900/60 border border-slate-700 text-amber-400" title="Редактировать карточку">
+                  <i class="fa-solid fa-pen"></i>
+                </button>
+                <button type="button" onclick="toggleMemberStatusRow('${safeId}', '${safeNick}', '${isActive ? 'Деактивирован' : 'Активен'}')"
+                  class="p-1.5 rounded-lg bg-slate-900 hover:bg-rose-900/60 border border-slate-700 ${isActive ? 'text-rose-400' : 'text-emerald-400'}"
+                  title="${isActive ? 'Деактивировать игрока' : 'Активировать игрока'}">
+                  <i class="fa-solid ${isActive ? 'fa-user-slash' : 'fa-user-check'}"></i>
+                </button>
+                <button type="button" onclick="regenPlayerPass('${safeId}', '${safeNick}')"
+                  class="p-1.5 rounded-lg bg-slate-900 hover:bg-purple-900/60 border border-slate-700 text-purple-300" title="Сгенерировать новый личный код">
+                  <i class="fa-solid fa-key"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderLogs(logs) {
+      const tbody = document.getElementById('securityLogsBody');
+      if (!logs || logs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-500">Записей пока нет</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = logs.slice(0, 150).map(l => `
+        <tr class="hover:bg-slate-900/40">
+          <td class="py-1.5 px-3 text-slate-400 whitespace-nowrap">${l.time}</td>
+          <td class="py-1.5 px-3 font-bold text-white">${l.nick}</td>
+          <td class="py-1.5 px-3 text-sky-300">${l.rank}</td>
+          <td class="py-1.5 px-3">${l.event}</td>
+          <td class="py-1.5 px-3 text-slate-400">${l.details}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderActivityLeaderboard() {
+      const tbody = document.getElementById('activityTableBody');
+      if (!tbody) return;
+
+      const q = (document.getElementById('activitySearchInput')?.value || '').trim().toLowerCase();
+      const statsMap = new Map();
+
+      allPlayersList.forEach(p => {
+        const key = p.playerId ? `ID:${p.playerId}` : `NICK:${(p.nick || '').toLowerCase()}`;
+        statsMap.set(key, {
+          nick: p.nick || '—',
+          playerId: p.playerId || '',
+          alliance: p.alliance || 'Основа',
+          role: p.role || 'Боец',
+          logins: 0,
+          updates: 0,
+          views: 0,
+          officerOps: 0,
+          totalActions: 0,
+          lastEvent: 'Не проявлял активности',
+          lastTime: p.updatedAt || '—'
+        });
+      });
+
+      function findStatEntry(actorLabel, roleCol) {
+        const raw = String(actorLabel || '').trim();
+        if (!raw || raw === 'НЕИЗВЕСТНЫЙ') return null;
+
+        const idMatch = raw.match(/\[ID:([^\]]+)\]/i);
+        const extractedId = idMatch ? idMatch[1].trim() : '';
+        const cleanNick = raw.replace(/\s*\[ID:[^\]]+\]/i, '').trim();
+
+        if (extractedId && statsMap.has(`ID:${extractedId}`)) return statsMap.get(`ID:${extractedId}`);
+        for (const entry of statsMap.values()) {
+          if (entry.nick.toLowerCase() === cleanNick.toLowerCase()) return entry;
+        }
+
+        const fallbackKey = extractedId ? `ID:${extractedId}` : `NICK:${cleanNick.toLowerCase()}`;
+        if (!statsMap.has(fallbackKey)) {
+          const rankParts = String(roleCol || '').split('•');
+          statsMap.set(fallbackKey, {
+            nick: cleanNick,
+            playerId: extractedId,
+            alliance: (rankParts[0] || 'Основа').trim(),
+            role: (rankParts[1] || 'Боец').trim(),
+            logins: 0,
+            updates: 0,
+            views: 0,
+            officerOps: 0,
+            totalActions: 0,
+            lastEvent: '—',
+            lastTime: '—'
+          });
+        }
+        return statsMap.get(fallbackKey);
+      }
+
+      let sumLogins = 0;
+      let sumUpdates = 0;
+
+      allLogsList.forEach(log => {
+        const entry = findStatEntry(log.nick, log.rank);
+        if (!entry) return;
+
+        const ev = String(log.event || '');
+        if (entry.totalActions === 0 && log.time) {
+          entry.lastTime = log.time;
+          entry.lastEvent = `${ev} (${log.details || ''})`;
+        }
+
+        if (ev.includes('Вход на портал') || ev.includes('✅')) {
+          entry.logins++;
+          entry.totalActions++;
+          sumLogins++;
+        } else if (ev.includes('Сохранение карточки') || ev.includes('Обновление карточки') || ev.includes('✏️')) {
+          entry.updates++;
+          entry.totalActions++;
+          sumUpdates++;
+        } else if (ev.includes('Переход') || ev.includes('👁️')) {
+          entry.views++;
+          entry.totalActions++;
+        } else if (ev.includes('➕') || ev.includes('🔒') || ev.includes('✉️') || ev.includes('🗑️') || ev.includes('🔑')) {
+          entry.officerOps++;
+          entry.totalActions++;
+        } else {
+          entry.totalActions++;
+        }
+      });
+
+      let rows = Array.from(statsMap.values()).filter(item => {
+        if (activeAllianceFilter !== 'ALL' && item.alliance !== activeAllianceFilter) return false;
+        if (q) {
+          const mNick = item.nick.toLowerCase().includes(q);
+          const mId = item.playerId.toLowerCase().includes(q);
+          if (!mNick && !mId) return false;
+        }
+        return true;
+      });
+
+      rows.sort((a, b) => {
+        if (b.totalActions !== a.totalActions) return b.totalActions - a.totalActions;
+        return b.updates - a.updates;
+      });
+
+      document.getElementById('actStatVisited').textContent = rows.filter(r => r.totalActions > 0).length;
+      document.getElementById('actStatNever').textContent = rows.filter(r => r.totalActions === 0).length;
+      document.getElementById('actStatLogins').textContent = sumLogins;
+      document.getElementById('actStatUpdates').textContent = sumUpdates;
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="10" class="py-6 text-center text-slate-500">Нет данных по выбранному фильтру</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map((r, idx) => {
+        const rankNum = idx + 1;
+        const medal = rankNum === 1 ? '🥇' : rankNum === 2 ? '🥈' : rankNum === 3 ? '🥉' : `${rankNum}.`;
+        const isZero = r.totalActions === 0;
+
+        return `
+          <tr class="hover:bg-slate-900/50 transition ${isZero ? 'opacity-60 bg-rose-950/10' : ''}">
+            <td class="py-2.5 px-3 font-bold ${rankNum <= 3 && !isZero ? 'text-amber-300' : 'text-slate-400'}">${medal}</td>
+            <td class="py-2.5 px-3">
+              <div class="font-bold text-white">${r.nick}</div>
+              <div class="text-[10px] text-amber-300/80">${r.playerId ? 'ID: ' + r.playerId : 'ID не указан'}</div>
+            </td>
+            <td class="py-2.5 px-2.5">
+              <span class="text-sky-300">${r.alliance}</span> • <span class="font-bold text-slate-200">${r.role}</span>
+            </td>
+            <td class="py-2.5 px-2.5 text-center">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${
+                r.totalActions >= 10
+                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                  : r.totalActions > 0
+                  ? 'bg-sky-500/20 text-sky-300 border border-sky-500/30'
+                  : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+              }">${r.totalActions}</span>
+            </td>
+            <td class="py-2.5 px-2.5 text-center font-bold ${r.logins > 0 ? 'text-emerald-400' : 'text-slate-600'}">${r.logins}</td>
+            <td class="py-2.5 px-2.5 text-center font-bold ${r.updates > 0 ? 'text-amber-300' : 'text-slate-600'}">${r.updates}</td>
+            <td class="py-2.5 px-2.5 text-center ${r.views > 0 ? 'text-sky-300' : 'text-slate-600'}">${r.views}</td>
+            <td class="py-2.5 px-2.5 text-center ${r.officerOps > 0 ? 'text-purple-300 font-bold' : 'text-slate-600'}">${r.officerOps}</td>
+            <td class="py-2.5 px-3 text-slate-300 max-w-[240px] truncate" title="${String(r.lastEvent).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}">${String(r.lastEvent).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap ${isZero ? 'text-rose-400' : 'text-slate-300'}">${r.lastTime}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function findPlayerObj(playerId, nick) {
+      return allPlayersList.find(p =>
+        (playerId && String(p.playerId) === String(playerId)) ||
+        (!playerId && String(p.nick).toLowerCase() === String(nick).toLowerCase())
+      );
+    }
+
+    function openPlayerArsenal(playerId, nick) {
+      const p = findPlayerObj(playerId, nick);
+      if (!p) return;
+
+      document.getElementById('arsenalModalTitle').textContent = `Арсенал бойца: ${p.nick}`;
+      document.getElementById('arsenalModalSub').textContent =
+        `Альянс: ${p.alliance || 'Основа'} • Роль: ${p.role || 'Боец'} • Печь: ${p.furnaceLevel || '—'} • Тир: ${p.troopTier || '—'}`;
+
+      const topEq = p.topEquipmentData || (p.heroesData && p.heroesData._topEquipment) || {};
+      const classes = [
+        { key: 'infantry', label: '🛡️ Пехота (ТОП)', color: 'text-amber-300' },
+        { key: 'lancers', label: '⚔️ Копейщики (ТОП)', color: 'text-sky-300' },
+        { key: 'marksmen', label: '🏹 Стрелки (ТОП)', color: 'text-emerald-300' }
+      ];
+
+      document.getElementById('arsenalTopEqGrid').innerHTML = classes.map(c => {
+        const eq = topEq[c.key] || {};
+        return `
+          <div class="bg-slate-950 p-3 rounded-2xl border border-slate-800 space-y-1 font-mono">
+            <div class="font-bold ${c.color}">${c.label}</div>
+            <div class="text-slate-300">🕶️ Очки: Ур.${eq.gLvl || '—'} (${eq.gTier || '—'})</div>
+            <div class="text-slate-300">🥊 Перчатки: Ур.${eq.glLvl || '—'} (${eq.glTier || '—'})</div>
+            <div class="text-slate-300">🥋 Пояс: Ур.${eq.bLvl || '—'} (${eq.bTier || '—'})</div>
+            <div class="text-slate-300">🥾 Сапоги: Ур.${eq.btLvl || '—'} (${eq.btTier || '—'})</div>
+          </div>
+        `;
+      }).join('');
+
+      const heroesObj = p.heroesData || {};
+      const configuredKeys = Object.keys(heroesObj).filter(k => !k.startsWith('_') && heroesObj[k] && heroesObj[k].configured);
+
+      if (configuredKeys.length === 0) {
+        document.getElementById('arsenalHeroesList').innerHTML =
+          `<div class="col-span-3 py-6 text-center text-slate-400">Боец ещё не настроил карточки героев.</div>`;
+      } else {
+        const fmtSkill = (primary, legacy) => {
+          const raw = primary !== undefined ? primary : legacy;
+          if (raw === 'Нет' || raw === 0 || raw === '0' || raw === '' || raw === null) return 'Нет';
+          return raw !== undefined ? raw : 5;
+        };
+
+        document.getElementById('arsenalHeroesList').innerHTML = configuredKeys.map(k => {
+          const h = heroesObj[k];
+          const title = ALL_HEROES_MAP[k] || k;
+          const sTop = fmtSkill(h.sTop, h.s1);
+          const sMid = fmtSkill(h.sMid, h.s2);
+          const sBot = fmtSkill(h.sBot, h.s3);
+          const eTop = fmtSkill(h.eTop, h.e1);
+          const eMidLabel = fmtSkill(h.eMid, undefined);
+          const eBot = fmtSkill(h.eBot, h.e2);
+
+          return `
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 space-y-1 font-mono">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-white text-xs">${title}</span>
+                <span class="text-amber-300 text-[11px]">Ур.${h.level || 70} • ${h.starsFull ?? 5}★ (${h.starsBars || 0} лыч.)</span>
+              </div>
+              <div class="text-[11px] text-slate-300">Освоение (В/С/Н): <b class="text-amber-300">${sTop}/${sMid}/${sBot}</b></div>
+              <div class="text-[11px] text-slate-300">Экспедиция (В/С/Н): <b class="text-sky-300">${eTop}/${eMidLabel}/${eBot}</b></div>
+              <div class="text-[11px] text-slate-400">Пушка: <b class="${h.cannon ? 'text-emerald-300' : 'text-slate-500'}">${h.cannon ? 'Да (Ур.' + (h.cannonLvl || '1') + ')' : 'Нет'}</b></div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('arsenalModal').classList.remove('hidden');
+    }
+
+    async function handleAddMember(e) {
+      e.preventDefault();
+      const code = getStoredPasscode();
+      const mNick = document.getElementById('newMemberNick').value.trim();
+      const mId = document.getElementById('newMemberId').value.trim();
+      const mAlliance = document.getElementById('newMemberAlliance').value;
+      const mRole = document.getElementById('newMemberRole').value;
+      if (!mNick) return;
+
+      const btn = document.getElementById('addMemberBtn');
+      btn.disabled = true;
+
+      try {
+        const res = await callHarmonyApi({
+          action: 'add_member',
+          passcode: code,
+          memberNick: mNick,
+          memberId: mId,
+          memberAlliance: mAlliance,
+          memberRole: mRole
+        });
+        if (res.ok) {
+          document.getElementById('newMemberNick').value = '';
+          document.getElementById('newMemberId').value = '';
+          if (res.generatedPass) {
+            showPassModal(`Боец ${mNick} добавлен!`, res.generatedPass);
+          }
+          await syncAllData(false);
+        } else {
+          alert(res.error || 'Ошибка добавления');
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function parseDropdownKey(val) {
+      if (!val) return { targetId: '', targetNick: '' };
+      if (val.startsWith('ID:')) return { targetId: val.slice(3), targetNick: '' };
+      if (val.startsWith('NICK:')) return { targetId: '', targetNick: val.slice(5) };
+      return { targetId: '', targetNick: val };
+    }
+
+    async function handleQuickStatusChange(newStatus) {
+      const selVal = document.getElementById('deactivateSelectPlayer').value;
+      if (!selVal) return alert('Сначала выберите игрока из выпадающего списка!');
+      const { targetId, targetNick } = parseDropdownKey(selVal);
+      await toggleMemberStatusRow(targetId, targetNick, newStatus);
+    }
+
+    async function toggleMemberStatusRow(targetId, targetNick, newStatus) {
+      const code = getStoredPasscode();
+      const res = await callHarmonyApi({
+        action: 'deactivate_member',
+        passcode: code,
+        targetId,
+        targetNick,
+        newStatus
+      });
+      if (res.ok) {
+        showToast(`Статус изменён на: ${res.status}`);
+        await syncAllData(false);
+      } else {
+        alert(res.error || 'Ошибка изменения статуса');
+      }
+    }
+
+    async function handleQuickSendMessage() {
+      const selVal = document.getElementById('messageSelectPlayer').value;
+      if (!selVal) return alert('Выберите получателя или массовую рассылку!');
+      const msg = document.getElementById('quickMessageInput').value.trim();
+
+      const code = getStoredPasscode();
+      let payload = { action: 'send_message', passcode: code, message: msg };
+
+      if (selVal.startsWith('MASS:')) {
+        if (!msg) return alert('Введите текст сообщения для общей рассылки!');
+        payload.massTarget = selVal.slice(5);
+      } else {
+        const { targetId, targetNick } = parseDropdownKey(selVal);
+        payload.targetId = targetId;
+        payload.targetNick = targetNick;
+      }
+
+      const res = await callHarmonyApi(payload);
+      if (res.ok) {
+        document.getElementById('quickMessageInput').value = '';
+        showToast(payload.massTarget ? `Объявление отправлено (${payload.massTarget})!` : 'Личное сообщение сохранено!');
+        await syncAllData(false);
+      } else {
+        alert(res.error || 'Ошибка отправки сообщения');
+      }
+    }
+
+    async function promptMessageToPlayer(targetId, targetNick) {
+      const p = findPlayerObj(targetId, targetNick);
+      const currentMsg = p ? (p.officerMessage || '') : '';
+      const nextMsg = prompt(`Введите сообщение от штаба для игрока ${targetNick || targetId} (оставьте пустым для очистки):`, currentMsg);
+      if (nextMsg === null) return;
+
+      const code = getStoredPasscode();
+      const res = await callHarmonyApi({
+        action: 'send_message',
+        passcode: code,
+        targetId,
+        targetNick,
+        message: nextMsg.trim()
+      });
+      if (res.ok) {
+        showToast('Сообщение обновлено!');
+        await syncAllData(false);
+      } else {
+        alert(res.error || 'Ошибка');
+      }
+    }
+
+    let editSnapshot = null, officerSaving = false;
+    function openEditMemberModal(targetId, targetNick) {
+      if (officerSaving) return;
+      const p = findPlayerObj(targetId, targetNick);
+      if (!p) return;
+
+      document.getElementById('editOriginalNick').value = p.nick || '';
+      document.getElementById('editOriginalId').value = p.playerId || '';
+      document.getElementById('editNick').value = p.nick || '';
+      document.getElementById('editPlayerId').value = p.playerId || '';
+      document.getElementById('editAlliance').value = p.alliance || 'Основа';
+      document.getElementById('editAlliance').disabled = !currentOfficer.isOwner;
+      document.getElementById('editRole').value = ['Владелец', 'Офицер', 'Боец'].includes(p.role) ? p.role : 'Боец';
+      document.getElementById('editStatus').value = p.status || 'Активен';
+      document.getElementById('editFurnace').value = p.furnaceLevel || '';
+      document.getElementById('editTier').value = p.troopTier || '';
+      document.getElementById('editRally').value = p.rallyCap || 0;
+      document.getElementById('editMarch').value = p.marchCap || 0;
+      document.getElementById('editAttendance').value = p.attendance !== undefined ? p.attendance : 100;
+      document.getElementById('editOfficerMessage').value = p.officerMessage || '';
+
+      const self = p.playerId ? String(p.playerId) === String(currentOfficer.playerId)
+        : !currentOfficer.playerId && p.nick === currentOfficer.nick;
+      document.getElementById('editRole').disabled = !currentOfficer.isOwner || self;
+      document.getElementById('editStatus').disabled = self || p.role === 'Владелец';
+      editSnapshot = {player:{...p}, form:readEditForm()};
+      document.getElementById('editMemberModal').classList.remove('hidden');
+    }
+
+    function readEditForm() {
+      const field = id => document.getElementById(id).value.trim();
+      return {
+        nick:field('editNick'), alliance:field('editAlliance'), role:field('editRole'),
+        status:field('editStatus'), furnaceLevel:field('editFurnace'), troopTier:field('editTier'),
+        rallyCap:Number(field('editRally')), marchCap:Number(field('editMarch')),
+        attendance:Number(field('editAttendance')), officerMessage:field('editOfficerMessage')
+      };
+    }
+
+    async function handleSaveOfficerEdit(e) {
+      e.preventDefault();
+      if (officerSaving || !editSnapshot) return;
+      const snapshot = editSnapshot, p = snapshot.player;
+      const values = readEditForm(), card = {}, base = {};
+      if (!values.nick || !document.getElementById('editAttendance').value.trim()) {
+        alert('Укажите ник и посещаемость от 0 до 100%.');
+        return;
+      }
+      for (const k of Object.keys(values)) {
+        if (values[k] === snapshot.form[k]) continue;
+        base[k] = p[k];
+        card[k] = values[k];
+      }
+      const modal = document.getElementById('editMemberModal');
+      if (!Object.keys(card).length) {
+        modal.classList.add('hidden');
+        showToast('Изменений нет');
+        return;
+      }
+      officerSaving = true;
+      const controls = Array.from(modal.querySelectorAll('input,select,button')).filter(el => !el.disabled);
+      controls.forEach(el => {el.disabled = true;});
+      const submit = modal.querySelector('[type="submit"]');
+      const label = submit.textContent;
+      submit.textContent = 'Сохранение…';
+      try {
+        const res = await callHarmonyApi({
+          action:'save_card_v11', scope:'roster', passcode:getStoredPasscode(),
+          targetId:p.playerId || '', targetNick:p.nick, card, base
+        });
+        if (!res.ok) {
+          alert(res.error || 'Не удалось сохранить изменения.');
+          return;
+        }
+        modal.classList.add('hidden');
+        editSnapshot = null;
+        showToast('Карточка бойца обновлена!');
+        try { await syncAllData(false); }
+        catch (_) { alert('Карточка сохранена. Обновите список, когда появится связь.'); }
+      } catch (_) {
+        alert('Нет подтверждения от таблицы. Проверьте связь и повторите сохранение.');
+      } finally {
+        controls.forEach(el => {el.disabled = false;});
+        submit.textContent = label;
+        officerSaving = false;
+      }
+    }
+
+    async function regenPlayerPass(targetId, targetNick) {
+      if (!confirm(`Сгенерировать новый индивидуальный код для игрока ${targetNick || targetId}? Старый код перестанет работать.`)) return;
+      const code = getStoredPasscode();
+      const res = await callHarmonyApi({
+        action: 'regen_pass',
+        passcode: code,
+        targetId,
+        targetNick
+      });
+      if (res.ok && res.newPass) {
+        showPassModal(`Новый код для ${targetNick || targetId}`, res.newPass);
+        await syncAllData(false);
+      } else {
+        alert(res.error || 'Ошибка сброса пароля');
+      }
+    }
+
+    function showPassModal(title, pass) {
+      document.getElementById('passModalTitle').textContent = title;
+      document.getElementById('passModalCodeBox').textContent = pass;
+      document.getElementById('passcodeNoticeModal').classList.remove('hidden');
+    }
+
+    function copyGeneratedPasscode() {
+      const code = document.getElementById('passModalCodeBox').textContent.trim();
+      navigator.clipboard.writeText(code);
+      document.getElementById('passcodeNoticeModal').classList.add('hidden');
+      showToast('Код скопирован в буфер обмена!');
+    }
+
+    async function syncAllData(showSpinner = true) {
+      const code = getStoredPasscode();
+      if (!code) {
+        window.location.href = HQ.link('index.html');
+        return;
+      }
+      const icon = document.getElementById('syncIcon');
+      if (showSpinner && icon) icon.classList.add('fa-spin');
+
+      try {
+        const res = await callHarmonyApi({ action: 'sync', passcode: code });
+        if (res.ok) {
+          try { HQ.session.setItem('harmony_session_cache', JSON.stringify(res)); }
+          catch (_) { HQ.session.removeItem('harmony_session_cache'); }
+          applyRosterSession(res, false);
+          if (showSpinner) showToast('Таблица и рейтинг активности обновлены');
+        } else {
+          window.location.href = HQ.link('index.html');
+        }
+      } finally {
+        if (icon) icon.classList.remove('fa-spin');
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toastBanner');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      setTimeout(() => el.classList.add('opacity-0'), 2500);
+    }
+
+    function logoutPortal() {
+      HQ.session.removeItem('harmony_passcode');
+      HQ.local.removeItem('harmony_passcode');
+      HQ.session.removeItem('harmony_session_cache');
+      window.location.href = HQ.link('index.html');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const cached = HQ.session.getItem('harmony_session_cache');
+      if (cached) {
+        try {
+          const parsed = JSON.parse(cached);
+          if (parsed && parsed.allPlayers) {
+            applyRosterSession(parsed, true);
+          }
+        } catch (e) {}
+      }
+      syncAllData(true);
+    });
+  </script>
+</body>
+</html>

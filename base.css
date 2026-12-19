@@ -1,0 +1,17 @@
+*,::before,::after{box-sizing:border-box;border:0 solid #334155}
+html{line-height:1.5;-webkit-text-size-adjust:100%;font-family:system-ui,sans-serif;tab-size:4}
+body,figure,h1,h2,h3,h4,h5,h6,blockquote,p,pre,dl,dd,hr,ol,ul{margin:0}
+body{background:#060a12;color:#f1f5f9}
+h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}
+ol,ul{list-style:none;padding:0}
+button,input,textarea,select{margin:0;padding:0;color:inherit;font:inherit;letter-spacing:inherit;background:transparent}
+button,[role=button]{cursor:pointer;touch-action:manipulation}
+button:disabled{cursor:default}
+a{color:inherit;text-decoration:inherit}img,svg,video,canvas{display:block;vertical-align:middle}
+img,video{max-width:100%;height:auto}
+table{border-collapse:collapse;text-indent:0}hr{border-top-width:1px}textarea{resize:vertical}
+[hidden]{display:none!important}
+.fa-solid,.fa-regular{display:inline-block;font-family:system-ui,sans-serif;font-style:normal;text-align:center;line-height:1}
+.fa-spin{animation:iconTurn 1.5s linear infinite}
+@keyframes iconTurn{to{transform:rotate(360deg)}}
+@keyframes demoPulse{50%{opacity:.55}}

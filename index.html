@@ -1,0 +1,1730 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alliance HQ · Вход</title>
+<link rel="stylesheet" href="base.css">
+<script src="config.js"></script><script src="hq.js"></script>
+<style>
+    /* Базовые и резервные стили (гарантируют корректный вид даже при сбое внешнего CDN) */
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #060a12;
+      color: #f1f5f9;
+      min-height: 100vh;
+    }
+    .hidden { display: none !important; }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(51, 65, 85, 0.7);
+      border-radius: 1.5rem;
+    }
+    .nav-pill.active {
+      background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+      color: #ffffff;
+      border-color: #38bdf8;
+      box-shadow: 0 4px 16px rgba(2, 132, 199, 0.35);
+    }
+    .hero-card-item { transition: all 0.2s ease; }
+    .hero-card-item:hover { transform: translateY(-3px); border-color: #38bdf8; }
+    video.bg-video {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
+      z-index: -1;
+      filter: brightness(0.35);
+    }
+    input, select, button { font-family: inherit; }
+
+    /* Плавающий индикатор сохранения поверх всех окон */
+    #floatingSaveToast {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translate(-50%, -18px);
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      max-width: calc(100vw - 24px);
+    }
+    #floatingSaveToast.is-visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+    #floatingSaveToast.is-interactive {
+      pointer-events: auto;
+      width: min(460px, calc(100vw - 24px));
+      flex-wrap: wrap;
+    }
+    #floatingSaveText { overflow-wrap: anywhere; }
+  </style>
+<style>#authScreen{position:relative;isolation:isolate;color:#f1f8ff;background:radial-gradient(ellipse at 60% 83%,#488ea2,transparent 58%),linear-gradient(165deg,#061427 12%,#153d58 80%);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+#authScreen[hidden],#authScreen .hidden{display:none!important}
+#authScreen *{box-sizing:border-box}
+#authScreen a,#authScreen button{cursor:pointer;font:inherit;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;gap:8px;color:inherit;touch-action:manipulation}
+#authScreen :focus-visible{outline:3px solid #ffc379;outline-offset:3px}
+#authScreen .hq-sky{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:-1;background:linear-gradient(120deg,#071525,transparent 60%)}
+#authScreen .hq-sky svg{position:absolute;bottom:0;left:0;width:100%;height:100%}
+#authScreen .hq-wrap{width:min(1150px,90%);min-height:100vh;min-height:100svh;display:flex;flex-direction:column;margin:auto}
+#authScreen .hq-header,#authScreen .hq-logo,#authScreen .hq-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#authScreen .hq-header{padding:25px 0;border-bottom:1px solid #abd7fd26}
+#authScreen .hq-logo{font-size:23px;letter-spacing:-.04em;font-weight:750}
+#authScreen .hq-logo b,#authScreen .hq-bottom a{color:#92efe0}
+#authScreen .hq-link{font-size:14px;font-weight:600;color:#d4e8f4}
+#authScreen .hq-center{display:grid;grid-template-columns:1.35fr 1fr;align-items:center;gap:5%;flex:1;padding:clamp(42px,8vh,115px) 0}
+#authScreen .hq-kicker{display:flex;gap:10px;align-items:center;font-size:12px;line-height:1.4;font-weight:750;letter-spacing:.16em;text-transform:uppercase;color:#8ce5dc}
+#authScreen .hq-kicker:before{content:"";width:24px;height:2px;background:currentColor}
+#authScreen h1{font-size:clamp(50px,6.1vw,86px);font-weight:810;margin:18px 0 22px;line-height:1.01;letter-spacing:-.055em}
+#authScreen h1 em{font-style:normal;color:#a6eee6}
+#authScreen p{font-size:clamp(16px,1.58vw,19px);color:#e0edf7;line-height:1.55;max-width:480px;margin:0;text-shadow:0 2px 6px #051428}
+#authScreen .hq-demo,#authScreen #loginSubmitBtn{border:0;border-radius:13px;font-size:16px;font-weight:750;min-height:52px;padding:12px 24px;color:#0b2433}
+#authScreen .hq-demo{margin-top:30px;background:linear-gradient(110deg,#ffcc85,#ffac55);gap:22px;box-shadow:0 6px 24px #44200640}
+#authScreen .hq-demo span{font-size:23px;line-height:1}
+#authScreen .hq-sub{color:#d5e5f1;margin-top:12px;font-size:13px;text-shadow:0 1px 5px #07162a}
+#authScreen .hq-login{justify-self:end;width:100%;max-width:413px;border:1px solid #91c6e050;background:linear-gradient(150deg,#112c44f5,#09192ef7);padding:clamp(23px,3vw,40px);border-radius:24px;box-shadow:0 24px 56px #06142655}
+#authScreen .hq-login .hq-kicker{font-size:10px;letter-spacing:.17em}
+#authScreen h2{color:#fff;font-size:clamp(22px,2.1vw,28px);font-weight:730;letter-spacing:-.035em;margin:8px 0 26px;line-height:1.25}
+#authScreen label{display:block;color:#dcebf6;font-weight:550;font-size:14px}
+#authScreen .hq-input{position:relative;margin:8px 0 16px}
+#authScreen #passcodeInput,#authScreen .hq-fake{margin:0;width:100%;color:#e5f1ff;background:#061528;border:1px solid #42637f;border-radius:12px;height:52px;padding:12px 54px 12px 14px;font:16px/1.5 system-ui}
+#authScreen .hq-fake{color:#a5bbd0;display:flex;align-items:center;padding-right:10px;font-size:14px}
+#authScreen .hq-eye{position:absolute;right:4px;top:3px;height:46px;width:46px;padding:0;background:transparent;border:0;color:#a9c8da}
+#authScreen #passEyeIcon:before{display:none}
+#authScreen #passEyeIcon:not(.fa-eye-slash) .hq-slash{display:none}
+#authScreen .hq-rem{display:flex;gap:9px;align-items:center;font-weight:450;font-size:13px;cursor:pointer}
+#authScreen #rememberDeviceCheck{width:17px;height:17px;margin:0;accent-color:#8ae5d8}
+#authScreen #loginErrorBox{padding:9px;margin-top:12px;background:#572336;color:#ffdce3;font-size:14px;border-radius:9px;overflow-wrap:anywhere}
+#authScreen #loginSubmitBtn{width:100%;margin-top:24px;background:#8be8dc}
+#authScreen a:hover,#authScreen button:hover{filter:brightness(1.13)}
+#authScreen .hq-bottom{font-size:13px;color:#b8d0e4;padding:22px 0;flex-wrap:wrap}
+#authScreen .hq-bottom a{font-weight:650}
+@media(max-width:780px){
+#authScreen .hq-wrap{max-width:480px}
+#authScreen .hq-header{padding:14px 0}
+#authScreen .hq-logo{font-size:19px;gap:7px}
+#authScreen .hq-logo svg{width:29px;height:34px}
+#authScreen .hq-link{font-size:12px;gap:4px}
+#authScreen .hq-center{display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:24px;padding:28px 0 15px}
+#authScreen .hq-kicker{font-size:10px}
+#authScreen h1{font-size:clamp(38px,11vw,56px);margin:10px 0 12px}
+#authScreen p{font-size:15px;line-height:1.45}
+#authScreen .hq-login{max-width:none;padding:20px;border-radius:18px}
+#authScreen .hq-demo{width:100%;margin-top:18px;min-height:48px}
+#authScreen .hq-sub{margin-top:8px;text-align:center;font-size:12px}
+#authScreen h2{margin:6px 0 15px}
+#authScreen #loginSubmitBtn{margin-top:16px;min-height:46px}
+#authScreen .hq-bottom{font-size:12px;padding:15px 0}
+#authScreen .hq-sky svg{width:175%;left:-46%;opacity:.66}
+}
+</style><link rel="stylesheet" href="portal.css"></head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 selection:bg-sky-500 selection:text-white relative">
+
+
+
+  <!-- ПЛАВАЮЩИЙ ИНДИКАТОР СОХРАНЕНИЯ ПОВЕРХ ВСЕХ ОКОН -->
+  <div id="floatingSaveToast" role="status" aria-live="polite"
+    class="flex items-center gap-2.5 px-4 py-2 rounded-2xl border shadow-2xl backdrop-blur-xl text-xs font-mono bg-slate-950/95 border-emerald-500/40 text-emerald-300">
+    <i id="floatingSaveIcon" class="fa-solid fa-circle-check shrink-0"></i>
+    <span id="floatingSaveText" class="min-w-0 break-words">Синхронизировано с базой</span>
+    <button id="floatingRetryBtn" type="button" onclick="triggerAutoSave(true)"
+      class="hidden shrink-0 ml-1 px-2.5 py-0.5 rounded-lg bg-rose-500/25 hover:bg-rose-500/40 border border-rose-400/50 text-[11px] font-bold text-rose-100 transition">
+      Повторить
+    </button>
+    <button id="floatingCloseBtn" type="button" onclick="hideFloatingSaveToast()"
+      class="hidden shrink-0 text-rose-300/80 hover:text-white pl-1" title="Закрыть">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+  </div>
+
+  <!-- ==================== ЭКРАН ВХОДА ==================== -->
+<section id="authScreen" aria-label="Alliance HQ">
+  <div class="hq-sky" aria-hidden="true"><svg viewBox="0 0 1440 900" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <linearGradient id="hq-fog" x2="0" y2="1"><stop stop-color="#4781a1"/><stop offset="1" stop-color="#103350"/></linearGradient>
+ <linearGradient id="hq-near" x2="0" y2="1"><stop stop-color="#194764"/><stop offset="1" stop-color="#051424"/></linearGradient>
+ <linearGradient id="hq-dusk"><stop stop-color="#061528" stop-opacity=".85"/><stop offset=".48" stop-color="#061528" stop-opacity=".38"/><stop offset=".62" stop-color="#061528" stop-opacity=".06"/><stop offset="1" stop-color="#061528" stop-opacity=".34"/></linearGradient>
+ <pattern id="hq-stars" width="302" height="192" patternUnits="userSpaceOnUse" fill="#c2fbff" opacity=".55"><circle cx="7" cy="12" r="1"/><circle cx="94" cy="48" r=".8"/><circle cx="251" cy="184" r="1.1"/><circle cx="144" cy="117" r=".8"/><circle cx="134" cy="174" r="1.3"/><circle cx="25" cy="134" r=".7"/><circle cx="249" cy="28" r=".9"/></pattern>
+ <path id="hq-fir" d="M0 0l-6 15h3l-6 11h4l-7 11h24L5 26h4L3 15h3Z"/>
+</defs>
+<path fill="url(#hq-stars)" d="M0 0h1440v600H0z"/>
+<g fill="none" stroke="#9dece2" opacity=".17"><circle cx="768" cy="369" r="188"/><circle cx="768" cy="369" r="205" stroke-dasharray="2 12"/><path d="M768 135v70M539 369h62m330 0h64M695 369h146M768 315v107"/></g>
+<path fill="#79d6de" opacity=".4" d="M768 151l7 23-7-4-7 4Z"/>
+<path fill="url(#hq-fog)" d="M0 623 90 531 145 552 290 357 425 489 476 463 580 541 661 406 716 447 768 361 836 435 859 422 988 539 1125 453 1210 505 1336 347 1440 449V900H0Z"/>
+<path fill="#9ad7e6" opacity=".56" d="M205 470l85-113 92 90-59-38-11 17-28-39-22 46-9-8zM609 491l52-85 55 41-53-21-10 33-5-13zM687 497l81-136 68 74-46-31 13 43-34-50-11 46-10-12-47 73 18-51zM1210 505l126-158 85 82-66-38 4 25-26-42-21 56-10-12z"/>
+<path fill="url(#hq-near)" d="M0 580 204 515 304 573 436 514 517 606 627 553 733 615 852 485 1010 607 1192 507 1321 590 1440 514V900H0Z"/>
+<path fill="#689eb5" opacity=".85" d="M735 615l117-130 110 86-47-21-12 5-49-46 6 46-17-20-47 54 12-36zM495 617l132-64 71 42-69-27-48 38 6-16z"/>
+<path fill="#12364e" d="M0 614 168 578 390 692 541 646 682 742 854 651 989 690 1160 585 1440 642V900H0Z"/>
+<path fill="#092238" d="M0 656 180 634 396 711 541 696 703 775 980 693 1182 719 1440 633V900H0Z"/>
+<g fill="#071d31"><use href="#hq-fir" transform="translate(0 641) scale(0.46)"/><use href="#hq-fir" transform="translate(10 627) scale(0.95)"/><use href="#hq-fir" transform="translate(20 601) scale(1.79)"/><use href="#hq-fir" transform="translate(30 638) scale(0.69)"/><use href="#hq-fir" transform="translate(40 634) scale(0.86)"/><use href="#hq-fir" transform="translate(50 613) scale(1.54)"/><use href="#hq-fir" transform="translate(60 611) scale(1.66)"/><use href="#hq-fir" transform="translate(70 630) scale(1.1)"/><use href="#hq-fir" transform="translate(80 611) scale(1.74)"/><use href="#hq-fir" transform="translate(90 617) scale(1.57)"/><use href="#hq-fir" transform="translate(100 633) scale(1.12)"/><use href="#hq-fir" transform="translate(110 652) scale(0.56)"/><use href="#hq-fir" transform="translate(120 640) scale(0.98)"/><use href="#hq-fir" transform="translate(130 637) scale(1.11)"/><use href="#hq-fir" transform="translate(140 663) scale(0.36)"/><use href="#hq-fir" transform="translate(150 663) scale(0.4)"/><use href="#hq-fir" transform="translate(160 620) scale(1.76)"/><use href="#hq-fir" transform="translate(170 660) scale(0.56)"/><use href="#hq-fir" transform="translate(180 627) scale(1.65)"/><use href="#hq-fir" transform="translate(190 661) scale(0.62)"/><use href="#hq-fir" transform="translate(200 634) scale(1.5)"/><use href="#hq-fir" transform="translate(210 632) scale(1.6)"/><use href="#hq-fir" transform="translate(220 629) scale(1.74)"/><use href="#hq-fir" transform="translate(230 638) scale(1.51)"/><use href="#hq-fir" transform="translate(240 661) scale(0.82)"/><use href="#hq-fir" transform="translate(250 677) scale(0.37)"/><use href="#hq-fir" transform="translate(260 660) scale(0.94)"/><use href="#hq-fir" transform="translate(270 676) scale(0.46)"/><use href="#hq-fir" transform="translate(280 665) scale(0.87)"/><use href="#hq-fir" transform="translate(290 658) scale(1.1)"/><use href="#hq-fir" transform="translate(300 675) scale(0.64)"/><use href="#hq-fir" transform="translate(310 657) scale(1.22)"/><use href="#hq-fir" transform="translate(320 643) scale(1.72)"/><use href="#hq-fir" transform="translate(330 662) scale(1.14)"/><use href="#hq-fir" transform="translate(340 663) scale(1.15)"/><use href="#hq-fir" transform="translate(350 657) scale(1.38)"/><use href="#hq-fir" transform="translate(360 689) scale(0.42)"/><use href="#hq-fir" transform="translate(370 656) scale(1.49)"/><use href="#hq-fir" transform="translate(380 689) scale(0.5)"/><use href="#hq-fir" transform="translate(390 672) scale(1.1)"/><use href="#hq-fir" transform="translate(400 659) scale(1.52)"/><use href="#hq-fir" transform="translate(410 698) scale(0.36)"/><use href="#hq-fir" transform="translate(420 666) scale(1.4)"/><use href="#hq-fir" transform="translate(430 661) scale(1.58)"/><use href="#hq-fir" transform="translate(440 690) scale(0.72)"/><use href="#hq-fir" transform="translate(450 661) scale(1.66)"/><use href="#hq-fir" transform="translate(460 661) scale(1.72)"/><use href="#hq-fir" transform="translate(470 700) scale(0.55)"/><use href="#hq-fir" transform="translate(480 673) scale(1.43)"/><use href="#hq-fir" transform="translate(490 670) scale(1.56)"/><use href="#hq-fir" transform="translate(500 699) scale(0.69)"/><use href="#hq-fir" transform="translate(510 675) scale(1.48)"/><use href="#hq-fir" transform="translate(520 699) scale(0.76)"/><use href="#hq-fir" transform="translate(530 683) scale(1.31)"/><use href="#hq-fir" transform="translate(540 693) scale(1.04)"/><use href="#hq-fir" transform="translate(550 709) scale(0.58)"/><use href="#hq-fir" transform="translate(560 680) scale(1.54)"/><use href="#hq-fir" transform="translate(570 686) scale(1.39)"/><use href="#hq-fir" transform="translate(580 687) scale(1.39)"/><use href="#hq-fir" transform="translate(590 680) scale(1.64)"/><use href="#hq-fir" transform="translate(600 705) scale(0.92)"/><use href="#hq-fir" transform="translate(610 682) scale(1.66)"/><use href="#hq-fir" transform="translate(620 701) scale(1.11)"/><use href="#hq-fir" transform="translate(630 683) scale(1.71)"/><use href="#hq-fir" transform="translate(640 770) scale(0.57)"/><use href="#hq-fir" transform="translate(650 771) scale(0.5)"/><use href="#hq-fir" transform="translate(660 745) scale(1.31)"/><use href="#hq-fir" transform="translate(670 768) scale(0.56)"/><use href="#hq-fir" transform="translate(680 739) scale(1.47)"/><use href="#hq-fir" transform="translate(690 743) scale(1.3)"/><use href="#hq-fir" transform="translate(700 746) scale(1.21)"/><use href="#hq-fir" transform="translate(710 733) scale(1.6)"/><use href="#hq-fir" transform="translate(720 758) scale(0.79)"/><use href="#hq-fir" transform="translate(730 731) scale(1.6)"/><use href="#hq-fir" transform="translate(740 725) scale(1.77)"/><use href="#hq-fir" transform="translate(750 760) scale(0.66)"/><use href="#hq-fir" transform="translate(760 737) scale(1.36)"/><use href="#hq-fir" transform="translate(770 760) scale(0.64)"/><use href="#hq-fir" transform="translate(780 742) scale(1.17)"/><use href="#hq-fir" transform="translate(790 731) scale(1.51)"/><use href="#hq-fir" transform="translate(800 749) scale(0.93)"/><use href="#hq-fir" transform="translate(810 730) scale(1.48)"/><use href="#hq-fir" transform="translate(820 748) scale(0.91)"/><use href="#hq-fir" transform="translate(830 752) scale(0.76)"/><use href="#hq-fir" transform="translate(840 719) scale(1.78)"/><use href="#hq-fir" transform="translate(850 746) scale(0.91)"/><use href="#hq-fir" transform="translate(860 731) scale(1.36)"/><use href="#hq-fir" transform="translate(870 729) scale(1.4)"/><use href="#hq-fir" transform="translate(880 760) scale(0.42)"/><use href="#hq-fir" transform="translate(890 725) scale(1.49)"/><use href="#hq-fir" transform="translate(900 725) scale(1.48)"/><use href="#hq-fir" transform="translate(910 719) scale(1.66)"/><use href="#hq-fir" transform="translate(920 755) scale(0.5)"/><use href="#hq-fir" transform="translate(930 745) scale(0.8)"/><use href="#hq-fir" transform="translate(940 715) scale(1.73)"/><use href="#hq-fir" transform="translate(950 723) scale(1.46)"/><use href="#hq-fir" transform="translate(960 757) scale(0.38)"/><use href="#hq-fir" transform="translate(970 723) scale(1.4)"/><use href="#hq-fir" transform="translate(980 746) scale(0.82)"/><use href="#hq-fir" transform="translate(990 757) scale(0.38)"/><use href="#hq-fir" transform="translate(1000 753) scale(0.45)"/><use href="#hq-fir" transform="translate(1010 744) scale(0.64)"/><use href="#hq-fir" transform="translate(1020 710) scale(1.62)"/><use href="#hq-fir" transform="translate(1030 723) scale(1.15)"/><use href="#hq-fir" transform="translate(1040 724) scale(1.03)"/><use href="#hq-fir" transform="translate(1050 714) scale(1.27)"/><use href="#hq-fir" transform="translate(1060 712) scale(1.25)"/><use href="#hq-fir" transform="translate(1070 732) scale(0.56)"/><use href="#hq-fir" transform="translate(1080 691) scale(1.76)"/><use href="#hq-fir" transform="translate(1090 732) scale(0.4)"/><use href="#hq-fir" transform="translate(1100 722) scale(0.64)"/><use href="#hq-fir" transform="translate(1110 690) scale(1.57)"/><use href="#hq-fir" transform="translate(1120 723) scale(0.46)"/><use href="#hq-fir" transform="translate(1130 701) scale(1.07)"/><use href="#hq-fir" transform="translate(1140 686) scale(1.47)"/><use href="#hq-fir" transform="translate(1150 712) scale(0.56)"/><use href="#hq-fir" transform="translate(1160 681) scale(1.48)"/><use href="#hq-fir" transform="translate(1170 695) scale(0.96)"/><use href="#hq-fir" transform="translate(1180 694) scale(0.9)"/><use href="#hq-fir" transform="translate(1190 685) scale(1.11)"/><use href="#hq-fir" transform="translate(1200 696) scale(0.69)"/><use href="#hq-fir" transform="translate(1210 690) scale(0.8)"/><use href="#hq-fir" transform="translate(1220 658) scale(1.74)"/><use href="#hq-fir" transform="translate(1230 662) scale(1.51)"/><use href="#hq-fir" transform="translate(1240 683) scale(0.8)"/><use href="#hq-fir" transform="translate(1250 658) scale(1.49)"/><use href="#hq-fir" transform="translate(1260 669) scale(1.09)"/><use href="#hq-fir" transform="translate(1270 655) scale(1.44)"/><use href="#hq-fir" transform="translate(1280 674) scale(0.78)"/><use href="#hq-fir" transform="translate(1290 667) scale(0.91)"/><use href="#hq-fir" transform="translate(1300 665) scale(0.9)"/><use href="#hq-fir" transform="translate(1310 662) scale(0.9)"/><use href="#hq-fir" transform="translate(1320 632) scale(1.78)"/><use href="#hq-fir" transform="translate(1330 645) scale(1.29)"/><use href="#hq-fir" transform="translate(1340 655) scale(0.89)"/><use href="#hq-fir" transform="translate(1350 657) scale(0.76)"/><use href="#hq-fir" transform="translate(1360 652) scale(0.85)"/><use href="#hq-fir" transform="translate(1370 647) scale(0.93)"/><use href="#hq-fir" transform="translate(1380 617) scale(1.77)"/><use href="#hq-fir" transform="translate(1390 641) scale(0.94)"/><use href="#hq-fir" transform="translate(1400 631) scale(1.18)"/><use href="#hq-fir" transform="translate(1410 625) scale(1.3)"/><use href="#hq-fir" transform="translate(1420 623) scale(1.28)"/><use href="#hq-fir" transform="translate(1430 607) scale(1.72)"/></g>
+<path fill="#061829" d="M0 656Q334 683 638 788L980 772 1440 659V900H0Z"/>
+<path fill="url(#hq-dusk)" d="M0 0h1440v900H0z"/>
+<g stroke="#c4fcf1" fill="#71edd3"><path d="M469 763 617 701 698 737 824 650 920 674" stroke-dasharray="4 7" fill="none" opacity=".52"/><circle cx="617" cy="701" r="3"/><circle cx="698" cy="737" r="3"/><circle cx="824" cy="650" r="5"/><circle cx="824" cy="650" r="13" fill="none" opacity=".5"/></g>
+</svg>
+</div>
+  <div class="hq-wrap">
+    <div class="hq-header">
+      <div class="hq-logo">
+        <svg aria-hidden="true" viewBox="0 0 44 48" width="38" height="42"><path d="M22 2 41 9V23Q40 36 22 46Q4 36 3 23V9Z" fill="#133956" stroke="#78e4da" stroke-width="2"/><path d="m8 29 10-17 5 9 5-6 8 14-9-7-5 7-5-8Z" fill="#b9fff4"/></svg>
+        <span>Alliance <b>HQ</b></span>
+      </div>
+      <a class="hq-link" href="https://vk.ru/vitaliyb12" target="_blank" rel="noopener noreferrer">Связаться в ВК <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="hq-center">
+      <div class="hq-copy">
+        <div class="hq-kicker">Whiteout Survival</div>
+        <h1>Штаб вашего<br><em>альянса</em></h1>
+        <p>Соберите состав на Медведя, распределите отряды на Литейную и покажите бойцам их места на карте.</p>
+        <a class="hq-demo" href="demo/guest.html">Попробовать демо <span aria-hidden="true">→</span></a>
+        <div class="hq-sub">Без регистрации · 3 роли · 100 учебных бойцов</div>
+      </div>
+      <div class="hq-login">
+        <div class="hq-kicker">Для участников</div>
+        <h2>Вход в штаб</h2>
+        <form id="loginForm" onsubmit="handleLoginSubmit(event)">
+  <label for="hqSlug">Код штаба</label><input id="hqSlug" type="text" required autocapitalize="off" autocomplete="off" maxlength="24" placeholder="Например, north" spellcheck="false">
+  <label for="passcodeInput">Личный код доступа</label>
+  <div class="hq-input">
+    <input id="passcodeInput" type="password" required autocomplete="current-password">
+    <button class="hq-eye" type="button" aria-label="Показать или скрыть код" onclick="togglePassVisibility()">
+      <i id="passEyeIcon" class="fa-regular fa-eye"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12Q12-4 22 12 12 28 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="hq-slash" d="M2 2l20 20"/></svg></i>
+    </button>
+  </div>
+  <label class="hq-rem"><input id="rememberDeviceCheck" type="checkbox">Запомнить на этом устройстве</label>
+  <div id="loginErrorBox" class="hidden" role="alert"><span id="loginErrorText">Неверный код доступа</span></div>
+  <button id="loginSubmitBtn" type="submit">Войти в штаб</button>
+</form>
+
+      </div>
+    </div>
+    <div class="hq-bottom"><span>Alliance HQ &nbsp; / &nbsp; 2.0 · Пилот</span><a href="https://vk.ru/vitaliyb12" target="_blank" rel="noopener noreferrer">Подключить свой альянс ↗</a></div>
+  </div>
+</section>
+  <div id="portalApp" class="hidden flex-1 flex flex-col relative z-10"><div id="hqBanner" hidden>
+<span id="hqCurrent"></span><small id="hqPlan"></small><button type="button" id="hqEdit" hidden>Настроить штаб</button>
+</div>
+<dialog id="hqPanel"><form id="hqSettings">
+<h2>Оформление штаба</h2>
+<p id="hqExample"></p>
+<label>Название альянса<input name="name" maxlength="36" required></label>
+<label>Штат<input name="realm" inputmode="numeric" pattern="[0-9]{0,6}"></label>
+<label>Эмблема<select name="badge"><option value="shield">⛨ Щит</option><option value="star">★ Звезда</option><option value="ice">❄ Снег</option><option value="crown">♛ Корона</option><option value="flag">⚑ Флаг</option></select></label>
+<label>Цвет штаба<select name="tone"><option value="ice">Ледяной</option><option value="amber">Янтарный</option><option value="violet">Сиреневый</option><option value="mint">Мятный</option></select></label>
+<label>Ссылка для участников<input id="hqInvite" readonly onclick="this.select()"></label><small>В ссылке только код штаба. Личный код каждому участнику выдайте отдельно.</small>
+<div id="hqHint" role="status"></div>
+<div style="display:flex;justify-content:space-between;margin-top:16px"><button type="button" onclick="document.getElementById('hqPanel').close()">Закрыть</button><button id="hqSave" type="submit">Сохранить</button></div>
+</form></dialog>
+
+    <header class="sticky top-0 z-30 bg-slate-925/95 backdrop-blur-md border-b border-slate-800 px-4 py-2.5">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 flex items-center justify-center shadow-md border border-sky-400/30">
+            <i class="fa-solid fa-shield-halved text-white text-sm"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-sm tracking-tight text-white" data-hq-label>Alliance HQ</span>
+              <span id="userRoleBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">Боец</span>
+            </div>
+            <div class="text-[11px] text-slate-400" id="headerUserNick">Боец</div>
+          </div>
+        </div>
+
+        <nav class="flex flex-wrap items-center gap-1.5 text-xs">
+          <a href="index.html" class="nav-pill active px-3 py-1.5 rounded-xl border border-transparent font-semibold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-id-card"></i>
+            <span>Моя карточка</span>
+          </a>
+          <a href="calculators.html" class="nav-pill px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white font-medium flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-calculator text-amber-400"></i>
+            <span>Калькуляторы</span>
+          </a>
+          <a href="map.html" class="nav-pill px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-sky-500/30 text-sky-200 hover:text-white font-medium flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-map-location-dot text-sky-400"></i>
+            <span>Карта Альянса</span>
+          </a>
+          <a href="ai.html" class="nav-pill px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-indigo-500/40 text-indigo-200 hover:text-white font-medium flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-robot text-indigo-400"></i>
+            <span>ИИ-Советник</span>
+          </a>
+          <a href="roster.html" id="navOfficerRoster" class="hidden nav-pill px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-amber-500/30 text-amber-200 hover:text-white font-semibold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-users-gear text-amber-400"></i>
+            <span>Таблица Альянса</span>
+          </a>
+          <a href="raids.html" id="navOfficerRaids" class="hidden nav-pill px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-rose-500/30 text-rose-200 hover:text-white font-semibold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-chess-knight text-rose-400"></i>
+            <span>Штаб Рейдов</span>
+          </a>
+          <a href="guides.html" class="nav-pill px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white font-medium flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-book-open text-emerald-400"></i>
+            <span>Гайды и Герои</span>
+          </a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <button onclick="logoutPortal()" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-rose-950/70 border border-slate-700 text-xs text-slate-300 hover:text-rose-200 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-right-from-bracket text-rose-400"></i>
+            <span>Выйти</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
+
+      <!-- МОДАЛЬНОЕ ОКНО ПРЕДУПРЕЖДЕНИЯ ОБ УСТАРЕВШИХ ДАННЫХ (> 3 ДНЕЙ) -->
+      <div id="outdatedModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="glass-card max-w-md w-full rounded-3xl p-6 space-y-4 border border-amber-500/50 text-center shadow-2xl">
+          <div class="w-12 h-12 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-400 flex items-center justify-center mx-auto text-xl">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+          </div>
+          <h3 class="text-base font-extrabold text-white">Нужно обновить карточки героев!</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Вы не обновляли данные своей карточки и арсенал героев более 3 дней. Пожалуйста, проверьте актуальность уровня печи, тира войск, ТОП-снаряжения и прокачки героев.
+          </p>
+          <button type="button" onclick="document.getElementById('outdatedModal').classList.add('hidden')" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-bold text-slate-950 transition">
+            Перейти к обновлению данных
+          </button>
+        </div>
+      </div>
+
+      <!-- ВСПЛЫВАЮЩЕЕ ОКНО СООБЩЕНИЙ ОТ ШТАБА (ОБЩЕЕ + ЛИЧНОЕ) -->
+      <div id="inboxMessageModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="glass-card max-w-lg w-full rounded-3xl p-6 space-y-4 border border-sky-500/50 shadow-2xl">
+          <div class="flex items-center gap-3 pb-3 border-b border-slate-800">
+            <div class="w-10 h-10 rounded-2xl bg-sky-500/20 border border-sky-500/40 text-sky-400 flex items-center justify-center text-lg shrink-0">
+              <i class="fa-solid fa-envelope-open-text"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-extrabold text-white">Новое сообщение от Штаба</h3>
+              <p class="text-[11px] text-slate-400">Пожалуйста, ознакомьтесь перед началом работы</p>
+            </div>
+          </div>
+
+          <div id="inboxModalContent" class="space-y-3 text-xs max-h-[60vh] overflow-y-auto"></div>
+
+          <button type="button" onclick="acknowledgeInboxMessages()"
+            class="w-full py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-xs font-extrabold text-white shadow-lg transition">
+            <i class="fa-solid fa-check-double mr-1.5"></i>Ознакомлен / Принято
+          </button>
+        </div>
+      </div>
+
+      <!-- УВЕДОМЛЕНИЕ ОТ ОФИЦЕРОВ -->
+      <div id="officerMessageBanner" class="hidden rounded-2xl bg-amber-950/75 border border-amber-500/40 px-4 py-3 text-xs text-amber-200 flex items-center gap-3 shadow-lg">
+        <i class="fa-solid fa-envelope-open-text text-amber-400 text-base shrink-0"></i>
+        <div>
+          <div class="font-bold text-amber-300 uppercase text-[10px] tracking-wider">Сообщение от руководства альянса:</div>
+          <div id="officerMessageText" class="mt-0.5 font-medium"></div>
+        </div>
+      </div>
+
+      <!-- ПАНЕЛЬ ПЕРЕХОДА В СТУДИЮ ОСТРОВА РАССВЕТА + ПРИМЕЧАНИЕ -->
+      <section class="glass-card rounded-3xl p-4 sm:p-5 border border-cyan-500/40 bg-gradient-to-r from-slate-900/95 via-sky-950/35 to-slate-900/95 shadow-xl flex flex-wrap items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-3.5">
+          <a href="https://rikiruba23-taypan.github.io/island-studio/" target="_blank" rel="noopener noreferrer"
+            class="px-5 py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-xs sm:text-sm font-extrabold text-white shadow-lg shadow-cyan-950/70 border border-cyan-300/30 transition flex items-center gap-2.5">
+            <i class="fa-solid fa-compass text-base"></i>
+            <span>Студия проектирования Острова Рассвета</span>
+            <i class="fa-solid fa-arrow-up-right-from-square text-xs opacity-80"></i>
+          </a>
+
+          <div class="flex items-center gap-2 bg-slate-950/80 border border-amber-500/30 rounded-xl px-3.5 py-2 text-xs text-amber-200">
+            <i class="fa-solid fa-circle-info text-amber-400 shrink-0"></i>
+            <span>Личный код выдаёт офицер вашего альянса.</span>
+          </div>
+        </div>
+
+        <div id="autoSaveStatusBox" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/90 border border-slate-800 text-[11px] font-mono text-emerald-400">
+          <i id="autoSaveIcon" class="fa-solid fa-circle-check"></i>
+          <span id="autoSaveText">Синхронизировано с базой</span>
+        </div>
+      </section>
+
+      <!-- ОСНОВНАЯ КАРТОЧКА ИГРОКА -->
+      <section class="glass-card rounded-3xl p-5 sm:p-7 shadow-xl border border-slate-800">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-lg font-extrabold text-white">Личная Боевая Карточка Игрока и Арсенал Героев</h2>
+            </div>
+            <p class="text-xs text-slate-400 mt-0.5">Все изменения сохраняются в базу автоматически сразу после ввода.</p>
+          </div>
+          <div class="text-right text-[11px] font-mono text-slate-400">
+            <div>Обновлено:</div>
+            <div id="cardUpdatedAt" class="text-sky-300 font-semibold">—</div>
+          </div>
+        </div>
+
+        <form id="playerCardForm" onsubmit="event.preventDefault(); triggerAutoSave(true);" class="mt-5 space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Ник в игре</label>
+              <input id="fieldNick" type="text" required oninput="triggerAutoSave()"
+                class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">
+                Неизменный ID игрока <span class="text-[10px] text-slate-500 font-normal">(только просмотр)</span>
+              </label>
+              <div class="relative flex items-center">
+                <input id="fieldPlayerId" type="text" readonly tabindex="-1"
+                  class="w-full bg-slate-950/90 border border-slate-800 rounded-xl px-3.5 py-2.5 pr-9 text-sm font-mono text-amber-300/90 cursor-not-allowed select-all focus:outline-none" />
+                <i class="fa-solid fa-lock absolute right-3.5 text-slate-600 text-xs" title="ID защищён от изменения"></i>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Альянс</label>
+              <input id="fieldAllianceDisplay" type="text" readonly tabindex="-1"
+                class="w-full bg-slate-950/90 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-sky-300 font-semibold cursor-not-allowed focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-900/70 border border-slate-800 rounded-2xl p-4">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-semibold text-sky-300">Уровень печи (1–30)</label>
+                <label class="flex items-center gap-1.5 cursor-pointer text-[11px] text-amber-300">
+                  <input id="fieldFurnaceCrystal" type="checkbox" onchange="triggerAutoSave()" class="accent-amber-500 rounded w-3.5 h-3.5" />
+                  <span>💎 Кристальная</span>
+                </label>
+              </div>
+              <input id="fieldFurnace" type="number" min="1" max="30" placeholder="Ур (1-30)" oninput="triggerAutoSave()"
+                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white" />
+            </div>
+
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-semibold text-rose-300">Тир войск (1–10)</label>
+                <label class="flex items-center gap-1.5 cursor-pointer text-[11px] text-amber-300">
+                  <input id="fieldTroopTierCrystal" type="checkbox" onchange="triggerAutoSave()" class="accent-amber-500 rounded w-3.5 h-3.5" />
+                  <span>💎 Кристальный</span>
+                </label>
+              </div>
+              <input id="fieldTroopTier" type="number" min="1" max="10" placeholder="Тир (1-10)" oninput="triggerAutoSave()"
+                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white" />
+            </div>
+          </div>
+
+          <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-amber-300 mb-1">Вместимость сбора (Лидер)</label>
+                <input id="fieldRallyCap" type="number" min="0" step="1" oninput="triggerAutoSave()"
+                  class="w-full bg-slate-950 border border-amber-500/40 rounded-xl px-3.5 py-2.5 text-sm font-mono font-bold text-white focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-rose-300 mb-1">Размер марша (Филлер)</label>
+                <input id="fieldMarchCap" type="number" min="0" step="1" oninput="triggerAutoSave()"
+                  class="w-full bg-slate-950 border border-rose-500/40 rounded-xl px-3.5 py-2.5 text-sm font-mono font-bold text-white focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Количество маршей</label>
+                <select id="fieldMarchesCount" onchange="triggerAutoSave()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white">
+                  <option value="3">3 марша</option><option value="4">4 марша</option><option value="5" selected>5 маршей</option><option value="6">6 маршей</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- ГЛОБАЛЬНЫЕ КНОПКИ ТОП-СНАРЯЖЕНИЯ ПО ТИПАМ ВОЙСК -->
+          <div class="bg-gradient-to-r from-slate-900 via-slate-850 to-slate-900 border border-sky-500/30 rounded-2xl p-4 space-y-3 shadow-lg">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-sky-400 flex items-center gap-2">
+                <i class="fa-solid fa-shield-cat text-sky-400"></i> ТОП-снаряжение по типам войск (перекидное)
+              </h4>
+              <span class="text-[10px] text-slate-400">Настройте 1 лучший комплект на каждый класс войск</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-2">
+                <div class="flex items-center justify-between font-bold text-xs text-amber-300">
+                  <span>🛡️ Пехота (ТОП)</span>
+                  <button type="button" onclick="openTopEquipmentModal('infantry')" class="text-[10px] bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 px-2.5 py-1 rounded-lg border border-amber-500/30 transition">Настроить</button>
+                </div>
+                <div id="topInfantrySummary" class="text-[11px] text-slate-400 font-mono truncate">Не настроено</div>
+              </div>
+              <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-2">
+                <div class="flex items-center justify-between font-bold text-xs text-sky-300">
+                  <span>⚔️ Копейщики (ТОП)</span>
+                  <button type="button" onclick="openTopEquipmentModal('lancers')" class="text-[10px] bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 px-2.5 py-1 rounded-lg border border-sky-500/30 transition">Настроить</button>
+                </div>
+                <div id="topLancersSummary" class="text-[11px] text-slate-400 font-mono truncate">Не настроено</div>
+              </div>
+              <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-2">
+                <div class="flex items-center justify-between font-bold text-xs text-emerald-300">
+                  <span>🏹 Стрелки (ТОП)</span>
+                  <button type="button" onclick="openTopEquipmentModal('marksmen')" class="text-[10px] bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 px-2.5 py-1 rounded-lg border border-emerald-500/30 transition">Настроить</button>
+                </div>
+                <div id="topMarksmenSummary" class="text-[11px] text-slate-400 font-mono truncate">Не настроено</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- КРУПНАЯ КНОПКА «ГУБЕРНАТОР» (СНАРЯЖЕНИЕ И ТАЛИСМАНЫ) -->
+          <div class="pt-1">
+            <button type="button" onclick="openGovernorModal()"
+              class="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-amber-600/25 via-purple-600/25 to-sky-600/25 hover:from-amber-500/35 hover:via-purple-500/35 hover:to-sky-500/35 border border-amber-400/50 shadow-lg transition flex flex-wrap items-center justify-between gap-3 text-left group">
+              <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-md text-slate-950 text-xl shrink-0 group-hover:scale-105 transition">
+                  <i class="fa-solid fa-crown"></i>
+                </div>
+                <div>
+                  <div class="text-base sm:text-lg font-extrabold text-white tracking-tight">ГУБЕРНАТОР</div>
+                  <div class="text-xs text-slate-300">Снаряжение (6 слотов) и Талисманы (18 слотов)</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-3">
+                <span id="governorSummaryBadge" class="text-xs font-mono px-3 py-1.5 rounded-xl bg-slate-950/80 border border-slate-700 text-amber-300">Не настроено</span>
+                <span class="px-3.5 py-2 rounded-xl bg-amber-500 group-hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition">Открыть</span>
+              </div>
+            </button>
+          </div>
+
+          <!-- БЛОК ГАЛЕРЕИ ГЕРОЕВ -->
+          <div class="space-y-4 pt-2">
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/80 p-4 rounded-2xl border border-slate-800">
+              <div>
+                <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+                  <i class="fa-solid fa-users-rectangle text-amber-400"></i> Арсенал Героев по поколениям (Нажмите для настройки)
+                </h3>
+                <div class="flex items-center gap-2 mt-2 flex-wrap">
+                  <span class="text-xs text-slate-400">Показывать поколения до:</span>
+                  <div id="genFilterButtons" class="flex gap-1.5 flex-wrap"></div>
+                </div>
+              </div>
+
+              <button type="button" onclick="triggerAutoSave(true)" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-emerald-600/30 border border-emerald-500/40 text-xs font-bold text-emerald-300 transition flex items-center gap-2">
+                <i class="fa-solid fa-cloud-arrow-up"></i><span>Синхронизировать сейчас</span>
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 px-1">
+              <span class="text-xs text-slate-400 font-mono" id="heroesFilledCount">Настроено: 0 / 65</span>
+              
+              <div class="relative flex-1 max-w-xs">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-500 text-xs pointer-events-none"></i>
+                <input id="heroSearchInput" type="text" oninput="filterHeroes()" placeholder="Поиск героя по имени..." 
+                  class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none" />
+              </div>
+
+              <div class="flex gap-2">
+                <button type="button" onclick="toggleAllGenerations(true)" class="text-xs text-sky-400 hover:underline">Развернуть все</button>
+                <span class="text-slate-600">|</span>
+                <button type="button" onclick="toggleAllGenerations(false)" class="text-xs text-sky-400 hover:underline">Свернуть все</button>
+              </div>
+            </div>
+            
+            <div id="heroesSectionsContainer" class="space-y-4"></div>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО НАСТРОЙКИ ТОП-СНАРЯЖЕНИЯ -->
+  <div id="topEquipmentModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-card max-w-lg w-full rounded-3xl p-6 space-y-5 border border-slate-700">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <h3 id="topEqModalTitle" class="text-base font-extrabold text-white">Настройка ТОП-снаряжения</h3>
+        <button type="button" onclick="closeTopEquipmentModal()" class="text-slate-400 hover:text-white text-base p-1"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <input type="hidden" id="topEqCategory" />
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+        <div class="space-y-3">
+          <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-1.5">
+            <div class="font-bold text-slate-300">🕶️ Очки</div>
+            <input id="teGogglesLvl" type="text" oninput="autoSaveTopEquipment()" placeholder="Ур снаряжения (число)" class="w-full bg-slate-900 border border-slate-700 rounded p-1.5 text-xs text-white" />
+            <input id="teGogglesTier" type="text" oninput="autoSaveTopEquipment()" placeholder="Мастерство (напр. 6 или Т2 2⭐)" class="w-full bg-slate-900 border border-slate-700 rounded p-1.5 text-xs text-white" />
+          </div>
+          <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-1.5">
+            <div class="font-bold text-slate-300">🥋 Пояс</div>
+            <input id="teBeltLvl" type="text" oninput="autoSaveTopEquipment()" placeholder="Ур снаряжения (число)" class="w-full bg-slate-900 border border-slate-700 rounded p-1.5 text-xs text-white" />
+            <input id="teBeltTier" type="text" oninput="autoSaveTopEquipment()" placeholder="Мастерство (напр. 6 или Т2 2⭐)" class="w-full bg-slate-900 border border-slate-700 rounded p-1.5 text-xs text-white" />
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-1.5">
+            <div class="font-bold text-slate-300">🥊 Перчатки</div>
+            <input id="teGlovesLvl" type="text" oninput="autoSaveTopEquipment()" placeholder="Ур снаряжения (число)" class="w-full bg-slate-900 border border-slate-700 rounded p-1.5 text-xs text-white" />
+            <input id="teGlovesTier" type="text" oninput="autoSaveTopEquipment()" placeholder="Мастерство (напр. 6 или Т2 2⭐)" class="w-full bg-slate-900 border border-slate-700 rounded p-1.5 text-xs text-white" />
+          </div>
+          <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-1.5">
+            <div class="font-bold text-slate-300">🥾 Сапоги</div>
+            <input id="teBootsLvl" type="text" oninput="autoSaveTopEquipment()" placeholder="Ур снаряжения (число)" class="w-full bg-slate-900 border border-slate-700 rounded p-1.5 text-xs text-white" />
+            <input id="teBootsTier" type="text" oninput="autoSaveTopEquipment()" placeholder="Мастерство (напр. 6 или Т2 2⭐)" class="w-full bg-slate-900 border border-slate-700 rounded p-1.5 text-xs text-white" />
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+        <span class="text-[11px] text-emerald-400 font-mono"><i class="fa-solid fa-bolt mr-1"></i>Сохраняется автоматически</span>
+        <button type="button" onclick="closeTopEquipmentModal()" class="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white">Готово</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО «ГУБЕРНАТОР» (СНАРЯЖЕНИЕ + ТАЛИСМАНЫ) -->
+  <div id="governorModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
+    <div class="glass-card max-w-5xl w-full rounded-3xl p-5 sm:p-6 space-y-5 border border-amber-500/40 max-h-[92vh] overflow-y-auto shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-slate-950 text-lg">
+            <i class="fa-solid fa-crown"></i>
+          </div>
+          <div>
+            <h3 class="text-base sm:text-lg font-extrabold text-white">Снаряжение и Талисманы Губернатора</h3>
+            <p class="text-[11px] text-slate-400">Слева: Шапка, Куртка, Кольцо • Справа: Часы, Шорты, Ключ</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeGovernorModal()" class="text-slate-400 hover:text-white text-lg p-1"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <!-- Сетка 2 колонки: 3 слева, 3 справа -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div id="governorLeftCol" class="space-y-4"></div>
+        <div id="governorRightCol" class="space-y-4"></div>
+      </div>
+
+      <div class="flex items-center justify-between pt-3 border-t border-slate-800">
+        <span class="text-[11px] text-emerald-400 font-mono"><i class="fa-solid fa-bolt mr-1"></i>Все изменения сохраняются автоматически</span>
+        <button type="button" onclick="closeGovernorModal()" class="px-6 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-extrabold text-slate-950 transition">Готово</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО НАСТРОЙКИ ГЕРОЯ -->
+  <div id="heroModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-card max-w-2xl w-full rounded-3xl p-6 space-y-5 border border-slate-700 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div class="flex items-center gap-3">
+          <img id="modalHeroImg" src="" class="w-12 h-12 rounded-xl object-cover border border-sky-500/40" />
+          <div>
+            <h3 id="modalHeroName" class="text-base font-extrabold text-white">Имя Героя</h3>
+            <span id="modalHeroGen" class="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">Поколение</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="openHeroCardPreview()" class="px-3 py-1.5 rounded-xl bg-purple-600/30 hover:bg-purple-600/50 border border-purple-500/50 text-xs text-purple-200 font-bold transition flex items-center gap-1.5">
+            <i class="fa-solid fa-image"></i><span>Карточка героя (+)</span>
+          </button>
+          <button type="button" onclick="closeHeroModal()" class="text-slate-400 hover:text-white text-base p-1"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
+
+      <input type="hidden" id="modalHeroKey" />
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-900/80 p-4 rounded-2xl border border-slate-800">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Уровень героя</label>
+          <input id="mhLevel" type="number" min="1" max="80" value="70" oninput="autoSaveActiveHero()"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Звёзды (Полные + Лычки неполной, 1–5)</label>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="mhStarsFull" onchange="autoSaveActiveHero()" class="bg-slate-950 border border-slate-700 rounded-xl px-2 py-2 text-xs font-mono text-amber-300">
+              <option value="0">0 звёзд</option><option value="1">1 звезда</option><option value="2">2 звезды</option><option value="3">3 звезды</option><option value="4">4 звезды</option><option value="5" selected>5 звёзд</option>
+            </select>
+            <select id="mhStarsBars" onchange="autoSaveActiveHero()" class="bg-slate-950 border border-slate-700 rounded-xl px-2 py-2 text-xs font-mono text-sky-300">
+              <option value="0">Без лычек (0)</option>
+              <option value="1">1 лычка</option>
+              <option value="2">2 лычки</option>
+              <option value="3">3 лычки</option>
+              <option value="4">4 лычки</option>
+              <option value="5">5 лычек</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-900/80 p-4 rounded-2xl border border-slate-800 space-y-3">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400"><i class="fa-solid fa-bolt mr-1"></i>Уровни навыков (Нет / 1–5)</h4>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          <div class="space-y-2.5 bg-slate-950 p-3 rounded-xl border border-slate-800">
+            <div class="font-bold text-amber-300 mb-1">Освоение</div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-300">Освоение верхний</span>
+              <select id="mhS_top" onchange="autoSaveActiveHero()" class="w-24 bg-slate-900 border border-slate-700 rounded p-1 text-white font-mono text-xs">
+                <option value="Нет">Нет</option>
+                <option value="5" selected>5</option>
+                <option value="4">4</option>
+                <option value="3">3</option>
+                <option value="2">2</option>
+                <option value="1">1</option>
+              </select>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-300">Освоение средний</span>
+              <select id="mhS_mid" onchange="autoSaveActiveHero()" class="w-24 bg-slate-900 border border-slate-700 rounded p-1 text-white font-mono text-xs">
+                <option value="Нет">Нет</option>
+                <option value="5" selected>5</option>
+                <option value="4">4</option>
+                <option value="3">3</option>
+                <option value="2">2</option>
+                <option value="1">1</option>
+              </select>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-300">Освоение нижний</span>
+              <select id="mhS_bot" onchange="autoSaveActiveHero()" class="w-24 bg-slate-900 border border-slate-700 rounded p-1 text-white font-mono text-xs">
+                <option value="Нет">Нет</option>
+                <option value="5" selected>5</option>
+                <option value="4">4</option>
+                <option value="3">3</option>
+                <option value="2">2</option>
+                <option value="1">1</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="space-y-2.5 bg-slate-950 p-3 rounded-xl border border-slate-800">
+            <div class="font-bold text-sky-300 mb-1">Экспедиция</div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-300">Экспедиция верхний</span>
+              <select id="mhE_top" onchange="autoSaveActiveHero()" class="w-24 bg-slate-900 border border-slate-700 rounded p-1 text-white font-mono text-xs">
+                <option value="Нет">Нет</option>
+                <option value="5" selected>5</option>
+                <option value="4">4</option>
+                <option value="3">3</option>
+                <option value="2">2</option>
+                <option value="1">1</option>
+              </select>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-300">Экспедиция средний</span>
+              <select id="mhE_mid" onchange="autoSaveActiveHero()" class="w-24 bg-slate-900 border border-slate-700 rounded p-1 text-white font-mono text-xs">
+                <option value="Нет">Нет</option>
+                <option value="5" selected>5</option>
+                <option value="4">4</option>
+                <option value="3">3</option>
+                <option value="2">2</option>
+                <option value="1">1</option>
+              </select>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-300">Экспедиция нижний</span>
+              <select id="mhE_bot" onchange="autoSaveActiveHero()" class="w-24 bg-slate-900 border border-slate-700 rounded p-1 text-white font-mono text-xs">
+                <option value="Нет">Нет</option>
+                <option value="5" selected>5</option>
+                <option value="4">4</option>
+                <option value="3">3</option>
+                <option value="2">2</option>
+                <option value="1">1</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-900/80 p-4 rounded-2xl border border-slate-800 space-y-3">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400"><i class="fa-solid fa-crosshairs mr-1"></i>Уникальная Пушка</h4>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-amber-300">
+            <input id="mhHasCannon" type="checkbox" onchange="toggleCannonInput(this.checked); autoSaveActiveHero();" class="accent-amber-500 rounded w-4 h-4 cursor-pointer" />
+            <span>💥 Наличие уникальной Пушки у героя</span>
+          </label>
+          <div id="cannonLevelWrapper" class="hidden flex items-center gap-2">
+            <span class="text-xs text-slate-400">Уровень пушки:</span>
+            <input id="mhCannonLevel" type="text" oninput="autoSaveActiveHero()" placeholder="Напр. 3 или T1" class="w-24 bg-slate-950 border border-amber-500/50 rounded-lg px-2.5 py-1 text-xs font-mono text-amber-300" />
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
+        <span class="text-[11px] text-emerald-400 font-mono"><i class="fa-solid fa-bolt mr-1"></i>Изменения сохраняются автоматически</span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="markHeroAsNotOwned()" class="px-4 py-2 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-500/40 text-xs font-bold text-rose-200 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-ban"></i><span>Нет героя</span>
+          </button>
+          <button type="button" onclick="closeHeroModal()" class="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white">Закрыть</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО ПРОСМОТРА ОФИЦИАЛЬНОЙ КАРТОЧКИ -->
+  <div id="previewModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-card max-w-xl w-full rounded-3xl p-5 space-y-4 border border-slate-700 text-center">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+        <h3 id="previewTitle" class="text-sm font-bold text-white">Официальная карточка героя</h3>
+        <button type="button" onclick="document.getElementById('previewModal').classList.add('hidden')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="flex justify-center bg-slate-950 p-2 rounded-2xl border border-slate-800 max-h-[75vh] overflow-auto">
+        <img id="previewImg" src="" alt="Карточка героя" class="rounded-xl max-h-[70vh] object-contain" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'hq:registry';
+    let currentSession = null;
+    let localHeroesData = {};
+    let topEquipmentData = { infantry: null, lancers: null, marksmen: null };
+    let governorData = {};
+    let maxGenFilter = 17;
+    let collapsedGens = {};
+    let autoSaveTimer = null;
+    let isHydrating = false;
+
+    const ALL_HEROES = [
+      { key: 'смит', name: 'Смит', gen: 1 },
+      { key: 'юджин', name: 'Юджин', gen: 1 },
+      { key: 'чарли', name: 'Чарли', gen: 1 },
+      { key: 'клорис', name: 'Клорис', gen: 1 },
+      { key: 'сергей', name: 'Сергей', gen: 1 },
+      { key: 'джесси', name: 'Джесси', gen: 1 },
+      { key: 'патрик', name: 'Патрик', gen: 1 },
+      { key: 'лумак_бокан', name: 'Лумак Бокан', gen: 1 },
+      { key: 'лин_сюэ', name: 'Лин Сюэ', gen: 1 },
+      { key: 'джина', name: 'Джина', gen: 1 },
+      { key: 'бахити', name: 'Бахити', gen: 1 },
+      { key: 'джассер', name: 'Джассер', gen: 1 },
+      { key: 'со_юн', name: 'Со Юн', gen: 1 },
+      { key: 'наталия', name: 'Наталия', gen: 1 },
+      { key: 'молли', name: 'Молли', gen: 1 },
+      { key: 'джеронимо', name: 'Джеронимо', gen: 1 },
+      { key: 'зинман', name: 'Зинман', gen: 1 },
+      { key: 'флинт', name: 'Флинт', gen: 2 },
+      { key: 'филли', name: 'Филли', gen: 2 },
+      { key: 'алонсо', name: 'Алонсо', gen: 2 },
+      { key: 'логан', name: 'Логан', gen: 3 },
+      { key: 'миа', name: 'Мия', gen: 3 },
+      { key: 'грег', name: 'Грег', gen: 3 },
+      { key: 'яхмос', name: 'Яхмос', gen: 4 },
+      { key: 'рейна', name: 'Райна', gen: 4 },
+      { key: 'линн', name: 'Линн', gen: 4 },
+      { key: 'гектор', name: 'Гектор', gen: 5 },
+      { key: 'нора', name: 'Нора', gen: 5 },
+      { key: 'гвен', name: 'Гвен', gen: 5 },
+      { key: 'ву_минг', name: 'Ву Минг', gen: 6 },
+      { key: 'рене', name: 'Рене', gen: 6 },
+      { key: 'уэйн', name: 'Уэйн', gen: 6 },
+      { key: 'эдит', name: 'Эдит', gen: 7 },
+      { key: 'гордон', name: 'Гордон', gen: 7 },
+      { key: 'брэдли', name: 'Брэдли', gen: 7 },
+      { key: 'гатот', name: 'Гатот', gen: 8 },
+      { key: 'соня', name: 'Соня', gen: 8 },
+      { key: 'гендрик', name: 'Гендрик', gen: 8 },
+      { key: 'магнус', name: 'Магнус', gen: 9 },
+      { key: 'фред', name: 'Фред', gen: 9 },
+      { key: 'ксура', name: 'Ксура', gen: 9 },
+      { key: 'грегори', name: 'Грегори', gen: 10 },
+      { key: 'фрея', name: 'Фрея', gen: 10 },
+      { key: 'бланшет', name: 'Бланшет', gen: 10 },
+      { key: 'элеонора', name: 'Элеонора', gen: 11 },
+      { key: 'ллойд', name: 'Ллойд', gen: 11 },
+      { key: 'руфус', name: 'Руфус', gen: 11 },
+      { key: 'гервор', name: 'Гервор', gen: 12 },
+      { key: 'карол', name: 'Карол', gen: 12 },
+      { key: 'лигейя', name: 'Лигейя', gen: 12 },
+      { key: 'гисела', name: 'Гисела', gen: 13 },
+      { key: 'флора', name: 'Флора', gen: 13 },
+      { key: 'вулканс', name: 'Вулканс', gen: 13 },
+      { key: 'элиф', name: 'Элиф', gen: 14 },
+      { key: 'доминик', name: 'Доминик', gen: 14 },
+      { key: 'кара', name: 'Кара', gen: 14 },
+      { key: 'хэнк', name: 'Хэнк', gen: 15 },
+      { key: 'эстрелла', name: 'Эстрелла', gen: 15 },
+      { key: 'вивека', name: 'Вивека', gen: 15 },
+      { key: 'сейгель', name: 'Сейгель', gen: 16 },
+      { key: 'урсар', name: 'Урсар', gen: 16 },
+      { key: 'эйслинг', name: 'Эйслинг', gen: 16 },
+      { key: 'эйден', name: 'Эйден', gen: 17 },
+      { key: 'берта', name: 'Берта', gen: 17 },
+      { key: 'элеанор', name: 'Элеанор', gen: 17 }
+    ];
+
+    let floatingToastTimer = null;
+
+    function hideFloatingSaveToast() {
+      const toast = document.getElementById('floatingSaveToast');
+      if (!toast) return;
+      toast.classList.remove('is-visible', 'is-interactive');
+    }
+
+    function setAutoSaveIndicator(state, text) {
+      const box = document.getElementById('autoSaveStatusBox');
+      const icon = document.getElementById('autoSaveIcon');
+      const txt = document.getElementById('autoSaveText');
+
+      if (box && icon && txt) {
+        txt.textContent = text;
+        if (state === 'saving') {
+          box.className = 'flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-950/80 border border-amber-500/40 text-[11px] font-mono text-amber-300';
+          icon.className = 'fa-solid fa-spinner fa-spin';
+        } else if (state === 'error') {
+          box.className = 'flex items-center gap-2 px-3 py-1.5 rounded-xl bg-rose-950/80 border border-rose-500/40 text-[11px] font-mono text-rose-300';
+          icon.className = 'fa-solid fa-triangle-exclamation';
+        } else {
+          box.className = 'flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/90 border border-emerald-500/30 text-[11px] font-mono text-emerald-400';
+          icon.className = 'fa-solid fa-circle-check';
+        }
+      }
+
+      const toast = document.getElementById('floatingSaveToast');
+      const fIcon = document.getElementById('floatingSaveIcon');
+      const fText = document.getElementById('floatingSaveText');
+      const retryBtn = document.getElementById('floatingRetryBtn');
+      const closeBtn = document.getElementById('floatingCloseBtn');
+      if (!toast || !fIcon || !fText) return;
+
+      if (floatingToastTimer) {
+        clearTimeout(floatingToastTimer);
+        floatingToastTimer = null;
+      }
+
+      fText.textContent = text;
+
+      if (state === 'saving') {
+        toast.className = 'flex items-center gap-2.5 px-4 py-2 rounded-2xl border shadow-2xl backdrop-blur-xl text-xs font-mono bg-amber-950/95 border-amber-400/60 text-amber-200 is-visible';
+        fIcon.className = 'fa-solid fa-spinner fa-spin shrink-0 text-amber-300';
+        if (retryBtn) retryBtn.classList.add('hidden');
+        if (closeBtn) closeBtn.classList.add('hidden');
+      } else if (state === 'error') {
+        toast.className = 'flex items-center gap-2.5 px-4 py-2 rounded-2xl border shadow-2xl backdrop-blur-xl text-xs font-mono bg-rose-950/95 border-rose-500/70 text-rose-100 is-visible is-interactive';
+        fIcon.className = 'fa-solid fa-triangle-exclamation shrink-0 text-rose-400';
+        if (retryBtn) retryBtn.classList.remove('hidden');
+        if (closeBtn) closeBtn.classList.remove('hidden');
+      } else {
+        toast.className = 'flex items-center gap-2.5 px-4 py-2 rounded-2xl border shadow-2xl backdrop-blur-xl text-xs font-mono bg-emerald-950/95 border-emerald-400/60 text-emerald-200 is-visible';
+        fIcon.className = 'fa-solid fa-circle-check shrink-0 text-emerald-400';
+        if (retryBtn) retryBtn.classList.add('hidden');
+        if (closeBtn) closeBtn.classList.add('hidden');
+        floatingToastTimer = setTimeout(() => {
+          hideFloatingSaveToast();
+        }, 3500);
+      }
+    }
+
+    // 1.1. Независимые снимки исходных данных сервера и отображаемых значений.
+    const copyCardValue = value => JSON.parse(JSON.stringify(value));
+    let savedForm = null, savedBase = null, saving = null, uncertainSave = null;
+    let editNumber = 0, pendingEdits = false, explicitSave = false;
+    function rememberSession(data) {
+      try { HQ.session.setItem('harmony_session_cache', JSON.stringify(data)); }
+      catch (_) { HQ.session.removeItem('harmony_session_cache'); }
+    }
+
+    function readCardForm() {
+      const field = id => document.getElementById(id);
+      const furnace = field('fieldFurnace').value.trim();
+      const tier = field('fieldTroopTier').value.trim();
+      const heroes = copyCardValue(localHeroesData);
+      delete heroes._topEquipment;
+      delete heroes._alliance;
+      if (Object.keys(governorData).length || heroes._governor) heroes._governor = copyCardValue(governorData);
+      return {
+        nick: field('fieldNick').value.trim(),
+        furnaceLevel: furnace ? furnace + (field('fieldFurnaceCrystal').checked ? ' (Крист)' : '') : '',
+        troopTier: tier ? 'T' + tier + (field('fieldTroopTierCrystal').checked ? ' (Крист)' : '') : '',
+        rallyCap: Number(field('fieldRallyCap').value),
+        marchCap: Number(field('fieldMarchCap').value),
+        marchesCount: Number(field('fieldMarchesCount').value) || 5,
+        heroesData: heroes, topEquipmentData: copyCardValue(topEquipmentData)
+      };
+    }
+
+    function triggerAutoSave(immediate = false) {
+      if (isHydrating || !savedForm) return;
+      editNumber++;
+      pendingEdits = true;
+      explicitSave = explicitSave || immediate;
+      setAutoSaveIndicator('saving', 'Сохранение изменений…');
+      clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(flushCard, immediate ? 0 : 750);
+    }
+
+    function prepareSave() {
+      const form = readCardForm(), card = {}, base = {};
+      for (const k of Object.keys(form)) {
+        if (JSON.stringify(form[k]) === JSON.stringify(savedForm[k])) continue;
+        card[k] = form[k];
+        base[k] = savedBase[k];
+      }
+      return { form, payload: {action:'save_card_v11', scope:'self', card, base, confirmReviewed:explicitSave && !Object.keys(card).length, silentAutoSave:!explicitSave} };
+    }
+
+    async function sendPendingEdits() {
+      while (pendingEdits) {
+        const code = getStoredPasscode();
+        if (!code || !savedBase) {
+          setAutoSaveIndicator('error','Обновите страницу и войдите в портал.');
+          return false;
+        }
+        // После обрыва связи сначала уточняем результат прошлого сохранения.
+        if (!uncertainSave && ['fieldRallyCap','fieldMarchCap','fieldFurnace','fieldTroopTier'].some(id =>
+              document.getElementById(id).validity?.badInput)) {
+          setAutoSaveIndicator('error','Проверьте числовые поля карточки.');
+          return false;
+        }
+        const request = uncertainSave || prepareSave();
+        const keys = Object.keys(request.payload.card);
+        if (!keys.length && !request.payload.confirmReviewed) {
+          pendingEdits = explicitSave = false;
+          setAutoSaveIndicator('saved','Изменений для сохранения нет');
+          return true;
+        }
+        if (!request.form.nick) {
+          setAutoSaveIndicator('error','Введите ник игрока.');
+          return false;
+        }
+        if (!uncertainSave) explicitSave = false;
+        uncertainSave = request;
+        setAutoSaveIndicator('saving','Сохранение изменений…');
+        const res = await callHarmonyApi({...request.payload, passcode:code});
+        if (!res.ok) {
+          uncertainSave = null;
+          setAutoSaveIndicator('error',res.error || 'Не удалось сохранить карточку.');
+          return false;
+        }
+        if (!res.card) throw new Error('Нет подтверждения записи');
+        uncertainSave = null;
+        // Не принимаем чужие изменения за те, которые пользователь уже видел.
+        for (const k of keys) {
+          savedForm[k] = request.form[k];
+          savedBase[k] = copyCardValue(res.card[k]);
+        }
+        currentSession.myCard = res.card;
+        currentSession.user.nick = res.card.nick;
+        rememberSession(currentSession);
+        document.getElementById('cardUpdatedAt').textContent = res.updatedAt || 'Только что';
+        pendingEdits = JSON.stringify(readCardForm()) !== JSON.stringify(savedForm);
+        if (!pendingEdits) {
+          explicitSave = false;
+          setAutoSaveIndicator('saved','Сохранено в облаке (' + (res.updatedAt || 'сейчас') + ')');
+        }
+      }
+      return true;
+    }
+
+    function flushCard() {
+      clearTimeout(autoSaveTimer);
+      if (saving) return saving;
+      if (!pendingEdits) return Promise.resolve(true);
+      saving = sendPendingEdits().catch(() => {
+        setAutoSaveIndicator('error','Нет подтверждения от таблицы. Проверьте связь и повторите.');
+        return false;
+      }).finally(() => { saving = null; });
+      return saving;
+    }
+
+    async function canLeaveCard() {
+      if (!pendingEdits || await flushCard()) return true;
+      if (!confirm('Есть несохранённые изменения. Покинуть страницу и потерять эти правки?')) return false;
+      pendingEdits = false;
+      clearTimeout(autoSaveTimer);
+      return true;
+    }
+
+    document.addEventListener('click', async e => {
+      const link = e.target.closest('a.nav-pill[href]');
+      if (!link || !pendingEdits || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      e.preventDefault();
+      if (await canLeaveCard()) window.location.assign(link.href);
+    });
+    window.addEventListener('beforeunload', e => {
+      if (pendingEdits) { e.preventDefault(); e.returnValue = ''; }
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && pendingEdits && !saving && !uncertainSave) flushCard();
+    });
+
+    function initGenFilterButtons() {
+      const container = document.getElementById('genFilterButtons');
+      let html = '';
+      for (let g = 1; g <= 17; g++) {
+        const isActive = (g === 17);
+        const cls = isActive
+          ? 'gen-btn px-2.5 py-1 rounded-lg bg-sky-600 text-xs font-mono text-white font-bold transition'
+          : 'gen-btn px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-mono text-slate-300 hover:bg-sky-600 hover:text-white transition';
+        const label = (g === 17) ? 'Все (Gen 17)' : `Gen ${g}`;
+        html += `<button type="button" onclick="setGenFilter(${g})" class="${cls}">${label}</button>`;
+      }
+      container.innerHTML = html;
+    }
+
+    function setGenFilter(gen) {
+      maxGenFilter = gen;
+      document.querySelectorAll('.gen-btn').forEach((btn, idx) => {
+        const btnGen = idx + 1;
+        if (btnGen === gen) {
+          btn.className = 'gen-btn px-2.5 py-1 rounded-lg bg-sky-600 text-xs font-mono text-white font-bold transition';
+          btn.textContent = (gen === 17) ? 'Все (Gen 17)' : `Gen ${gen}`;
+        } else {
+          btn.className = 'gen-btn px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-mono text-slate-300 hover:bg-sky-600 hover:text-white transition';
+          btn.textContent = (btnGen === 17) ? 'Все (Gen 17)' : `Gen ${btnGen}`;
+        }
+      });
+      renderHeroesByGenerations();
+    }
+
+    function filterHeroes() {
+      renderHeroesByGenerations();
+    }
+
+    function toggleGenCollapse(gen) {
+      collapsedGens[gen] = !collapsedGens[gen];
+      renderHeroesByGenerations();
+    }
+
+    function toggleAllGenerations(expand) {
+      for (let g = 1; g <= maxGenFilter; g++) {
+        collapsedGens[g] = !expand;
+      }
+      renderHeroesByGenerations();
+    }
+
+    let currentTopEqCategory = null;
+    function openTopEquipmentModal(cat) {
+      currentTopEqCategory = cat;
+      const titles = {
+        infantry: '🛡️ ТОП-снаряжение: Пехота',
+        lancers: '⚔️ ТОП-снаряжение: Копейщики',
+        marksmen: '🏹 ТОП-снаряжение: Стрелки'
+      };
+      document.getElementById('topEqModalTitle').textContent = titles[cat];
+      document.getElementById('topEqCategory').value = cat;
+
+      const d = (topEquipmentData && topEquipmentData[cat]) || { gLvl: '', gTier: '', glLvl: '', glTier: '', bLvl: '', bTier: '', btLvl: '', btTier: '' };
+      document.getElementById('teGogglesLvl').value = d.gLvl || '';
+      document.getElementById('teGogglesTier').value = d.gTier || '';
+      document.getElementById('teGlovesLvl').value = d.glLvl || '';
+      document.getElementById('teGlovesTier').value = d.glTier || '';
+      document.getElementById('teBeltLvl').value = d.bLvl || '';
+      document.getElementById('teBeltTier').value = d.bTier || '';
+      document.getElementById('teBootsLvl').value = d.btLvl || '';
+      document.getElementById('teBootsTier').value = d.btTier || '';
+
+      document.getElementById('topEquipmentModal').classList.remove('hidden');
+    }
+
+    function autoSaveTopEquipment() {
+      if (!currentTopEqCategory) return;
+      topEquipmentData[currentTopEqCategory] = {
+        gLvl: document.getElementById('teGogglesLvl').value.trim(),
+        gTier: document.getElementById('teGogglesTier').value.trim(),
+        glLvl: document.getElementById('teGlovesLvl').value.trim(),
+        glTier: document.getElementById('teGlovesTier').value.trim(),
+        bLvl: document.getElementById('teBeltLvl').value.trim(),
+        bTier: document.getElementById('teBeltTier').value.trim(),
+        btLvl: document.getElementById('teBootsLvl').value.trim(),
+        btTier: document.getElementById('teBootsTier').value.trim()
+      };
+      updateTopEquipmentSummaries();
+      triggerAutoSave();
+    }
+
+    function closeTopEquipmentModal() {
+      autoSaveTopEquipment();
+      document.getElementById('topEquipmentModal').classList.add('hidden');
+    }
+
+    function updateTopEquipmentSummaries() {
+      ['infantry', 'lancers', 'marksmen'].forEach(cat => {
+        const d = topEquipmentData[cat];
+        const el = document.getElementById(
+          cat === 'infantry' ? 'topInfantrySummary' : cat === 'lancers' ? 'topLancersSummary' : 'topMarksmenSummary'
+        );
+        if (!d || (!d.gLvl && !d.glLvl && !d.bLvl && !d.btLvl)) {
+          el.textContent = 'Не настроено';
+        } else {
+          el.textContent = `Очки:${d.gLvl||'-'}(${d.gTier||'-'}) | Перч:${d.glLvl||'-'}(${d.glTier||'-'}) | Пояс:${d.bLvl||'-'} | Сап:${d.btLvl||'-'}`;
+        }
+      });
+    }
+
+    const GOVERNOR_GEAR_TIERS = [
+      { val: '', label: '— Не открыто —', color: 'slate' },
+      { val: 'Необычные (зелёные)', label: 'Необычные (зелёные)', color: 'green' },
+      { val: 'Необычные (зелёные) 1 звезда', label: 'Необычные (зелёные) ★', color: 'green' },
+      { val: 'Редкие (синие)', label: 'Редкие (синие)', color: 'blue' },
+      { val: 'Редкие (синие) 1 звезда', label: 'Редкие (синие) ★', color: 'blue' },
+      { val: 'Редкие (синие) 2 звезды', label: 'Редкие (синие) ★★', color: 'blue' },
+      { val: 'Редкие (синие) 3 звезды', label: 'Редкие (синие) ★★★', color: 'blue' },
+      { val: 'Великие (фиолетовые)', label: 'Великие (фиолетовые)', color: 'purple' },
+      { val: 'Великие (фиолетовые) 1 звезда', label: 'Великие (фиолетовые) ★', color: 'purple' },
+      { val: 'Великие (фиолетовые) 2 звезды', label: 'Великие (фиолетовые) ★★', color: 'purple' },
+      { val: 'Великие (фиолетовые) 3 звезды', label: 'Великие (фиолетовые) ★★★', color: 'purple' },
+      { val: 'Великие (фиолетовые) С1', label: 'Великие (фиолетовые) С1', color: 'purple' },
+      { val: 'Великие (фиолетовые) С1 1 звезда', label: 'Великие (фиолетовые) С1 ★', color: 'purple' },
+      { val: 'Великие (фиолетовые) С1 2 звезды', label: 'Великие (фиолетовые) С1 ★★', color: 'purple' },
+      { val: 'Великие (фиолетовые) С1 3 звезды', label: 'Великие (фиолетовые) С1 ★★★', color: 'purple' },
+      { val: 'Мифические (золотые)', label: 'Мифические (золотые)', color: 'gold' },
+      { val: 'Мифические (золотые) 1 звезда', label: 'Мифические (золотые) ★', color: 'gold' },
+      { val: 'Мифические (золотые) 2 звезды', label: 'Мифические (золотые) ★★', color: 'gold' },
+      { val: 'Мифические (золотые) 3 звезды', label: 'Мифические (золотые) ★★★', color: 'gold' },
+      { val: 'Мифические (золотые) С1', label: 'Мифические (золотые) С1', color: 'gold' },
+      { val: 'Мифические (золотые) С1 1 звезда', label: 'Мифические (золотые) С1 ★', color: 'gold' },
+      { val: 'Мифические (золотые) С1 2 звезды', label: 'Мифические (золотые) С1 ★★', color: 'gold' },
+      { val: 'Мифические (золотые) С1 3 звезды', label: 'Мифические (золотые) С1 ★★★', color: 'gold' },
+      { val: 'Мифические (золотые) С2', label: 'Мифические (золотые) С2', color: 'gold' },
+      { val: 'Мифические (золотые) С2 1 звезда', label: 'Мифические (золотые) С2 ★', color: 'gold' },
+      { val: 'Мифические (золотые) С2 2 звезды', label: 'Мифические (золотые) С2 ★★', color: 'gold' },
+      { val: 'Мифические (золотые) С2 3 звезды', label: 'Мифические (золотые) С2 ★★★', color: 'gold' }
+    ];
+
+    const GOVERNOR_SLOTS = [
+      { key: 'hat',    name: 'Шапка',  icon: '🎩', side: 'left' },
+      { key: 'jacket', name: 'Куртка', icon: '🧥', side: 'left' },
+      { key: 'ring',   name: 'Кольцо', icon: '💍', side: 'left' },
+      { key: 'watch',  name: 'Часы',   icon: '⌚', side: 'right' },
+      { key: 'shorts', name: 'Шорты',  icon: '🩳', side: 'right' },
+      { key: 'key',    name: 'Ключ',   icon: '🔧', side: 'right' }
+    ];
+
+    function getGearColorClasses(val) {
+      const item = GOVERNOR_GEAR_TIERS.find(t => t.val === val);
+      const c = item ? item.color : 'slate';
+      if (c === 'green')  return { card: 'border-emerald-500/50 bg-emerald-950/20', sel: 'border-emerald-500/60 text-emerald-300' };
+      if (c === 'blue')   return { card: 'border-sky-500/50 bg-sky-950/20', sel: 'border-sky-500/60 text-sky-300' };
+      if (c === 'purple') return { card: 'border-purple-500/50 bg-purple-950/20', sel: 'border-purple-500/60 text-purple-300' };
+      if (c === 'gold')   return { card: 'border-amber-400/60 bg-amber-950/25', sel: 'border-amber-400/70 text-amber-300' };
+      return { card: 'border-slate-800 bg-slate-900/70', sel: 'border-slate-700 text-slate-300' };
+    }
+
+    function getCharmColorClass(lvl) {
+      const n = Number(lvl) || 0;
+      if (n >= 1 && n <= 2) return 'border-emerald-500/70 bg-emerald-950/60 text-emerald-300 font-bold';
+      if (n >= 3 && n <= 4) return 'border-sky-500/70 bg-sky-950/60 text-sky-300 font-bold';
+      if (n >= 5 && n <= 7) return 'border-purple-500/70 bg-purple-950/60 text-purple-300 font-bold';
+      if (n >= 8)           return 'border-amber-400/80 bg-amber-950/60 text-amber-300 font-bold';
+      return 'border-slate-700 bg-slate-950 text-slate-400';
+    }
+
+    function openGovernorModal() {
+      renderGovernorModal();
+      document.getElementById('governorModal').classList.remove('hidden');
+    }
+
+    function closeGovernorModal() {
+      document.getElementById('governorModal').classList.add('hidden');
+    }
+
+    function renderGovernorSlotCard(slot) {
+      const d = governorData[slot.key] || { tier: '', cTop: 0, cLeft: 0, cRight: 0 };
+      const gCls = getGearColorClasses(d.tier);
+
+      const tierOptions = GOVERNOR_GEAR_TIERS.map(t =>
+        `<option value="${t.val}" ${d.tier === t.val ? 'selected' : ''}>${t.label}</option>`
+      ).join('');
+
+      const buildCharmSelect = (pos, label, val) => {
+        let opts = '';
+        for (let i = 0; i <= 11; i++) {
+          opts += `<option value="${i}" ${Number(val) === i ? 'selected' : ''}>${i === 0 ? 'Ур. 0' : 'Ур. ' + i}</option>`;
+        }
+        return `
+          <div class="flex flex-col items-center gap-1">
+            <span class="text-[9px] text-slate-400 uppercase font-mono">${label}</span>
+            <select onchange="updateGovernorCharm('${slot.key}', '${pos}', Number(this.value))"
+              class="w-24 rounded-xl border px-2 py-1.5 text-xs font-mono text-center focus:outline-none transition ${getCharmColorClass(val)}">
+              ${opts}
+            </select>
+          </div>
+        `;
+      };
+
+      return `
+        <div class="rounded-2xl p-4 border transition space-y-3 ${gCls.card}">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-sm font-extrabold text-white flex items-center gap-2">
+              <span class="text-base">${slot.icon}</span> ${slot.name}
+            </span>
+          </div>
+
+          <select onchange="updateGovernorGear('${slot.key}', this.value)"
+            class="w-full bg-slate-950 border rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none ${gCls.sel}">
+            ${tierOptions}
+          </select>
+
+          <!-- 3 Талисмана треугольником (верхний по центру, нижний слева, нижний справа) -->
+          <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3 space-y-2.5">
+            <div class="flex justify-center">
+              ${buildCharmSelect('cTop', 'Талисман верх', d.cTop)}
+            </div>
+            <div class="flex items-center justify-around gap-2">
+              ${buildCharmSelect('cLeft', 'Нижний левый', d.cLeft)}
+              ${buildCharmSelect('cRight', 'Нижний правый', d.cRight)}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderGovernorModal() {
+      const leftSlots = GOVERNOR_SLOTS.filter(s => s.side === 'left');
+      const rightSlots = GOVERNOR_SLOTS.filter(s => s.side === 'right');
+      document.getElementById('governorLeftCol').innerHTML = leftSlots.map(renderGovernorSlotCard).join('');
+      document.getElementById('governorRightCol').innerHTML = rightSlots.map(renderGovernorSlotCard).join('');
+    }
+
+    function updateGovernorGear(slotKey, tierVal) {
+      if (!governorData[slotKey]) governorData[slotKey] = { tier: '', cTop: 0, cLeft: 0, cRight: 0 };
+      governorData[slotKey].tier = tierVal;
+      renderGovernorModal();
+      updateGovernorSummary();
+      triggerAutoSave();
+    }
+
+    function updateGovernorCharm(slotKey, pos, lvlVal) {
+      if (!governorData[slotKey]) governorData[slotKey] = { tier: '', cTop: 0, cLeft: 0, cRight: 0 };
+      governorData[slotKey][pos] = lvlVal;
+      renderGovernorModal();
+      updateGovernorSummary();
+      triggerAutoSave();
+    }
+
+    function updateGovernorSummary() {
+      const badge = document.getElementById('governorSummaryBadge');
+      if (!badge) return;
+      let filledGear = 0;
+      let filledCharms = 0;
+      GOVERNOR_SLOTS.forEach(s => {
+        const d = governorData[s.key];
+        if (!d) return;
+        if (d.tier) filledGear++;
+        if (Number(d.cTop) > 0) filledCharms++;
+        if (Number(d.cLeft) > 0) filledCharms++;
+        if (Number(d.cRight) > 0) filledCharms++;
+      });
+      if (filledGear === 0 && filledCharms === 0) {
+        badge.textContent = 'Не настроено';
+      } else {
+        badge.textContent = `Снаряжение: ${filledGear}/6 • Талисманы: ${filledCharms}/18`;
+      }
+    }
+
+    function getStoredPasscode() {
+      return HQ.session.getItem('harmony_passcode') || HQ.local.getItem('harmony_passcode') || '';
+    }
+
+    function togglePassVisibility() {
+      const inp = document.getElementById('passcodeInput');
+      const icon = document.getElementById('passEyeIcon');
+      if (!inp || !icon) return;
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        icon.className = 'fa-regular fa-eye-slash text-sky-400';
+      } else {
+        inp.type = 'password';
+        icon.className = 'fa-regular fa-eye';
+      }
+    }
+
+    async function callHarmonyApi(payload) {
+      const limitSave = payload.action === 'save_card_v11' && typeof AbortController !== 'undefined';
+      const controller = limitSave ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 45000) : null;
+      try {
+        const res = await HQ.request(API_URL, {
+          ...(controller ? {signal:controller.signal} : {}),
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ ...payload, page: 'index.html', userAgent: navigator.userAgent })
+        });
+        const result = await res.json();
+        if (payload.action === 'save_card_v11' && !result.ok && String(result.error).includes('Неизвестный запрос')) {
+          result.error = 'Обновление сервера ещё не завершено. Повторите сохранение позже.';
+        }
+        return result;
+      } finally {
+        if (timer !== null) clearTimeout(timer);
+      }
+    }
+
+    async function handleLoginSubmit(e) {
+      e.preventDefault();
+      const code = document.getElementById('passcodeInput').value.trim();
+      const remember = document.getElementById('rememberDeviceCheck').checked;
+      const errBox = document.getElementById('loginErrorBox');
+      const errText = document.getElementById('loginErrorText');
+      if (!code) return;
+
+      try {
+        const res = await callHarmonyApi({ action: 'login', passcode: code });
+        if (!res.ok) {
+          errText.textContent = res.error || 'Неверный код доступа';
+          errBox.classList.remove('hidden');
+        } else {
+          HQ.session.setItem('harmony_passcode', code);
+          if (remember) HQ.local.setItem('harmony_passcode', code);
+          rememberSession(res);
+          applySessionToUI(res);
+        }
+      } catch (err) {
+        errText.textContent = 'Ошибка соединения: ' + err.message;
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    function checkIsOutdated(dateStr) {
+      if (!dateStr || dateStr === 'Ещё не сохранялось' || dateStr === '—') return true;
+      const parts = dateStr.match(/(\d{2})\.(\d{2})\.(\d{4})\s+(\d{2}):(\d{2}):(\d{2})/);
+      if (!parts) return false;
+      const updatedDate = new Date(
+        Number(parts[3]), Number(parts[2]) - 1, Number(parts[1]),
+        Number(parts[4]), Number(parts[5]), Number(parts[6])
+      );
+      return (Date.now() - updatedDate.getTime()) > (3 * 24 * 60 * 60 * 1000);
+    }
+
+    let pendingAckKeys = [];
+
+    function checkAndShowInboxMessages(data) {
+      const card = data.myCard || {};
+      const ann = data.announcement || null;
+      const personalMsg = String(card.officerMessage || '').trim();
+
+      const blocks = [];
+      pendingAckKeys = [];
+
+      if (ann && ann.id && ann.text) {
+        const readAnnId = HQ.local.getItem('harmony_read_ann_id') || '';
+        if (readAnnId !== ann.id) {
+          pendingAckKeys.push({ type: 'ann', key: ann.id, label: `Общее (${ann.target})` });
+          blocks.push(`
+            <div class="bg-sky-950/50 border border-sky-500/40 rounded-2xl p-4 space-y-1.5">
+              <div class="flex items-center justify-between text-[11px] font-mono text-sky-300">
+                <span class="font-bold">📢 Объявление (${ann.target})</span>
+                <span class="text-slate-400">${ann.time}</span>
+              </div>
+              <div class="text-[11px] text-slate-400">Отправитель: <b class="text-white">${ann.author}</b></div>
+              <div class="text-sm text-white pt-1 leading-relaxed whitespace-pre-wrap">${ann.text}</div>
+            </div>
+          `);
+        }
+      }
+
+      if (personalMsg) {
+        const readPersonal = HQ.local.getItem('harmony_read_personal_msg') || '';
+        if (readPersonal !== personalMsg) {
+          pendingAckKeys.push({ type: 'personal', key: personalMsg, label: 'Личное сообщение' });
+          const match = personalMsg.match(/^\[От\s+(.+?)\s+•\s+(.+?)\]:\s*(.*)$/s);
+          const sender = match ? match[1] : 'Офицер штаба';
+          const sentAt = match ? match[2] : 'Недавно';
+          const bodyText = match ? match[3] : personalMsg;
+
+          blocks.push(`
+            <div class="bg-amber-950/50 border border-amber-500/40 rounded-2xl p-4 space-y-1.5">
+              <div class="flex items-center justify-between text-[11px] font-mono text-amber-300">
+                <span class="font-bold">✉️ Личное сообщение</span>
+                <span class="text-slate-400">${sentAt}</span>
+              </div>
+              <div class="text-[11px] text-slate-400">Отправитель: <b class="text-white">${sender}</b></div>
+              <div class="text-sm text-white pt-1 leading-relaxed whitespace-pre-wrap">${bodyText}</div>
+            </div>
+          `);
+        }
+      }
+
+      if (blocks.length > 0) {
+        document.getElementById('inboxModalContent').innerHTML = blocks.join('');
+        document.getElementById('inboxMessageModal').classList.remove('hidden');
+      }
+    }
+
+    function acknowledgeInboxMessages() {
+      pendingAckKeys.forEach(item => {
+        if (item.type === 'ann') HQ.local.setItem('harmony_read_ann_id', item.key);
+        if (item.type === 'personal') HQ.local.setItem('harmony_read_personal_msg', item.key);
+      });
+      document.getElementById('inboxMessageModal').classList.add('hidden');
+
+      const code = getStoredPasscode();
+      if (code && pendingAckKeys.length > 0) {
+        callHarmonyApi({
+          action: 'ack_message',
+          passcode: code,
+          details: pendingAckKeys.map(x => x.label).join(' + ')
+        }).catch(() => {});
+      }
+      pendingAckKeys = [];
+    }
+
+    function applySessionToUI(data) {
+      isHydrating = true;
+      currentSession = data;
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('portalApp').classList.remove('hidden');
+
+      const u = data.user || {};
+      const card = data.myCard || {};
+      savedBase = copyCardValue(card);
+      localHeroesData = copyCardValue(card.heroesData || {});
+      topEquipmentData = copyCardValue(card.topEquipmentData || localHeroesData._topEquipment || { infantry: null, lancers: null, marksmen: null });
+      governorData = localHeroesData._governor || {};
+
+      const roleName = u.role || 'Боец';
+      document.getElementById('headerUserNick').textContent = u.playerId ? `${u.nick} (ID: ${u.playerId})` : u.nick;
+      const roleBadge = document.getElementById('userRoleBadge');
+      roleBadge.textContent = `${roleName} • ${u.alliance || 'Основа'}`;
+
+      if (roleName === 'Владелец') {
+        roleBadge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40';
+      } else if (roleName === 'Офицер') {
+        roleBadge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/40';
+      }
+
+      if (u.isOfficer) {
+        document.getElementById('navOfficerRoster').classList.remove('hidden');
+        document.getElementById('navOfficerRaids').classList.remove('hidden');
+      }
+
+      if (card.officerMessage) {
+        document.getElementById('officerMessageText').textContent = card.officerMessage;
+        document.getElementById('officerMessageBanner').classList.remove('hidden');
+      }
+
+      document.getElementById('fieldNick').value = card.nick || u.nick || '';
+      document.getElementById('fieldPlayerId').value = card.playerId || u.playerId || 'Не назначен';
+      document.getElementById('fieldAllianceDisplay').value = card.alliance || u.alliance || 'Основа';
+      
+      const furnaceRaw = String(card.furnaceLevel || '');
+      document.getElementById('fieldFurnace').value = furnaceRaw.replace(/\D/g, '');
+      document.getElementById('fieldFurnaceCrystal').checked = furnaceRaw.toLowerCase().includes('крист') || furnaceRaw.includes('💎');
+
+      const tierRaw = String(card.troopTier || '');
+      document.getElementById('fieldTroopTier').value = tierRaw.replace(/\D/g, '');
+      document.getElementById('fieldTroopTierCrystal').checked = tierRaw.toLowerCase().includes('крист') || tierRaw.includes('💎');
+
+      document.getElementById('fieldRallyCap').value = card.rallyCap || '';
+      document.getElementById('fieldMarchCap').value = card.marchCap || '';
+      document.getElementById('fieldMarchesCount').value = card.marchesCount || 5;
+      document.getElementById('cardUpdatedAt').textContent = card.updatedAt || 'Ещё не сохранялось';
+
+      if (checkIsOutdated(card.updatedAt)) {
+        document.getElementById('outdatedModal').classList.remove('hidden');
+      }
+
+      updateTopEquipmentSummaries();
+      updateGovernorSummary();
+      initGenFilterButtons();
+      renderHeroesByGenerations();
+      checkAndShowInboxMessages(data);
+      savedForm = readCardForm();
+      isHydrating = false;
+    }
+
+    function renderHeroesByGenerations() {
+      const container = document.getElementById('heroesSectionsContainer');
+      const searchQuery = (document.getElementById('heroSearchInput').value || '').trim().toLowerCase();
+      
+      const activeGens = [];
+      for (let i = 1; i <= maxGenFilter; i++) activeGens.push(i);
+
+      let filledCount = 0;
+      ALL_HEROES.forEach(h => {
+        if (localHeroesData[h.key] && localHeroesData[h.key].configured) filledCount++;
+      });
+
+      container.innerHTML = activeGens.map(g => {
+        let heroesInGen = ALL_HEROES.filter(h => h.gen === g);
+        if (searchQuery) {
+          heroesInGen = heroesInGen.filter(h => h.name.toLowerCase().includes(searchQuery));
+        }
+        if (heroesInGen.length === 0) return '';
+
+        const isCollapsed = searchQuery ? false : !!collapsedGens[g];
+
+        const heroesHtml = heroesInGen.map(h => {
+          const isConfigured = localHeroesData[h.key] && localHeroesData[h.key].configured;
+
+          return `
+            <div onclick="openHeroModal('${h.key}')" class="hero-card-item bg-slate-900/90 border ${isConfigured ? 'border-emerald-500/50 bg-emerald-950/20' : 'border-slate-800'} rounded-2xl p-2.5 flex flex-col items-center cursor-pointer text-center relative group">
+              ${isConfigured ? '<span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-400"></span>' : ''}
+              <img loading="lazy" decoding="async" src="Heroes/${h.name}.jpeg" alt="Портрет героя" onerror="this.onerror=null;this.style.opacity='.32';" class="w-12 h-12 rounded-xl object-cover border border-slate-700 shadow" />
+              <div class="font-bold text-white text-xs mt-1.5 truncate w-full">${h.name}</div>
+              <div class="text-[9px] font-mono text-slate-400">Gen ${h.gen}</div>
+            </div>
+          `;
+        }).join('');
+
+        const titleText = (g === 1) ? '1 Поколение' : `${g} Поколение (Gen ${g})`;
+
+        return `
+          <div class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between cursor-pointer select-none" onclick="toggleGenCollapse(${g})">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-sky-400 font-mono flex items-center gap-2">
+                <span>${titleText}</span>
+                <span class="text-[10px] text-slate-400 font-normal">(${heroesInGen.length} героев)</span>
+              </h4>
+              <button type="button" class="text-xs text-slate-400 hover:text-white px-2 py-1 rounded bg-slate-800/80 flex items-center gap-1.5">
+                <i class="fa-solid ${isCollapsed ? 'fa-chevron-down' : 'fa-chevron-up'} text-[10px]"></i>
+                <span>${isCollapsed ? 'Развернуть' : 'Свернуть'}</span>
+              </button>
+            </div>
+            <div class="${isCollapsed ? 'hidden' : ''} grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2 pt-1">
+              ${heroesHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('heroesFilledCount').textContent = `Настроено: ${filledCount} / ${ALL_HEROES.length}`;
+    }
+
+    let activeHeroKey = null;
+
+    function normalizeSkillForSelect(primary, legacy) {
+      const raw = primary !== undefined ? primary : legacy;
+      if (raw === 'Нет' || raw === 0 || raw === '0' || raw === null || raw === '') return 'Нет';
+      if (raw === undefined) return '5';
+      return String(raw);
+    }
+
+    function parseSkillSelectValue(selectId) {
+      const raw = document.getElementById(selectId).value;
+      if (raw === 'Нет') return 'Нет';
+      const num = Number(raw);
+      return (num >= 1 && num <= 5) ? num : 'Нет';
+    }
+
+    function openHeroModal(key) {
+      activeHeroKey = key;
+      const h = ALL_HEROES.find(x => x.key === key);
+      if (!h) return;
+
+      document.getElementById('modalHeroKey').value = key;
+      document.getElementById('modalHeroName').textContent = h.name;
+      document.getElementById('modalHeroGen').textContent = `Gen ${h.gen}`;
+
+      const modalImg = document.getElementById('modalHeroImg');
+      modalImg.src = `Heroes/${h.name}.jpeg`;
+      modalImg.onerror = function() {
+        this.onerror=null;this.src = `Heroes/${h.name.replace(/-/g, ' ')}.jpeg`;
+      };
+
+      const d = (localHeroesData && localHeroesData[key]) || {
+        level: 70, starsFull: 5, starsBars: 0,
+        sTop: 5, sMid: 5, sBot: 5,
+        eTop: 5, eMid: 5, eBot: 5,
+        cannon: false, cannonLvl: ''
+      };
+
+      document.getElementById('mhLevel').value = d.level || 70;
+      document.getElementById('mhStarsFull').value = d.starsFull !== undefined ? d.starsFull : 5;
+      const barsVal = Number(d.starsBars) || 0;
+      document.getElementById('mhStarsBars').value = (barsVal >= 0 && barsVal <= 5) ? barsVal : 5;
+
+      document.getElementById('mhS_top').value = normalizeSkillForSelect(d.sTop, d.s1);
+      document.getElementById('mhS_mid').value = normalizeSkillForSelect(d.sMid, d.s2);
+      document.getElementById('mhS_bot').value = normalizeSkillForSelect(d.sBot, d.s3);
+
+      document.getElementById('mhE_top').value = normalizeSkillForSelect(d.eTop, d.e1);
+      document.getElementById('mhE_mid').value = normalizeSkillForSelect(d.eMid, undefined);
+      document.getElementById('mhE_bot').value = normalizeSkillForSelect(d.eBot, d.e2);
+
+      document.getElementById('mhHasCannon').checked = !!d.cannon;
+      document.getElementById('mhCannonLevel').value = d.cannonLvl || '';
+      toggleCannonInput(!!d.cannon);
+
+      document.getElementById('heroModal').classList.remove('hidden');
+    }
+
+    function autoSaveActiveHero() {
+      if (!activeHeroKey) return;
+
+      localHeroesData[activeHeroKey] = {
+        configured: true,
+        level: Number(document.getElementById('mhLevel').value) || 70,
+        starsFull: Number(document.getElementById('mhStarsFull').value) || 0,
+        starsBars: Number(document.getElementById('mhStarsBars').value) || 0,
+        sTop: parseSkillSelectValue('mhS_top'),
+        sMid: parseSkillSelectValue('mhS_mid'),
+        sBot: parseSkillSelectValue('mhS_bot'),
+        eTop: parseSkillSelectValue('mhE_top'),
+        eMid: parseSkillSelectValue('mhE_mid'),
+        eBot: parseSkillSelectValue('mhE_bot'),
+        cannon: document.getElementById('mhHasCannon').checked,
+        cannonLvl: document.getElementById('mhCannonLevel').value.trim()
+      };
+
+      renderHeroesByGenerations();
+      triggerAutoSave();
+    }
+
+    function toggleCannonInput(isChecked) {
+      const wrap = document.getElementById('cannonLevelWrapper');
+      if (isChecked) wrap.classList.remove('hidden');
+      else wrap.classList.add('hidden');
+    }
+
+    function markHeroAsNotOwned() {
+      if (!activeHeroKey) return;
+      delete localHeroesData[activeHeroKey];
+      renderHeroesByGenerations();
+      triggerAutoSave(true);
+      closeHeroModal();
+    }
+
+    function closeHeroModal() {
+      document.getElementById('heroModal').classList.add('hidden');
+      activeHeroKey = null;
+    }
+
+    function openHeroCardPreview() {
+      const h = ALL_HEROES.find(x => x.key === activeHeroKey);
+      if (!h) return;
+      document.getElementById('previewTitle').textContent = `Карточка героя: ${h.name}+`;
+      const prevImg = document.getElementById('previewImg');
+      prevImg.src = `Hero_cards/${h.name}+.jpeg`;
+      prevImg.onerror = function() {
+        this.onerror=null;this.src = `Hero_cards/${h.name.replace(/-/g, ' ')}+.jpeg`;
+      };
+      document.getElementById('previewModal').classList.remove('hidden');
+    }
+
+    async function logoutPortal() {
+      if (!await canLeaveCard()) return;
+      HQ.session.removeItem('harmony_passcode');
+      HQ.local.removeItem('harmony_passcode');
+      HQ.session.removeItem('harmony_session_cache');
+      window.location.href = HQ.link('index.html');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const code = getStoredPasscode();
+      if (!code) {
+        document.getElementById('authScreen').classList.remove('hidden');
+        return;
+      }
+
+      const cached = HQ.session.getItem('harmony_session_cache');
+      if (cached) {
+        try {
+          applySessionToUI(JSON.parse(cached));
+        } catch (e) {}
+      }
+
+      setAutoSaveIndicator('saving', 'Загрузка актуальной карточки...');
+      const beforeSync = editNumber;
+      callHarmonyApi({ action: 'sync', passcode: code }).then(res => {
+        if (beforeSync !== editNumber || pendingEdits || code !== getStoredPasscode()) return;
+        if (res.ok) {
+          rememberSession(res);
+          applySessionToUI(res);
+          setAutoSaveIndicator('saved', 'Синхронизировано с базой');
+        } else {
+          document.getElementById('authScreen').classList.remove('hidden');
+          document.getElementById('portalApp').classList.add('hidden');
+        }
+      }).catch(() => {
+        if (beforeSync !== editNumber || pendingEdits) return;
+        if (!currentSession) document.getElementById('authScreen').classList.remove('hidden');
+        setAutoSaveIndicator('error', 'Нет связи с таблицей. Обновите страницу.');
+      });
+    });
+  </script>
+</body>
+</html>

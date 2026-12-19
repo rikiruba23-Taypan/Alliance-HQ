@@ -1,0 +1,1707 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Битва за Замок — Штаб Рейдов Alliance HQ</title>
+<link rel="stylesheet" href="../base.css">
+<script src="../config.js"></script><script src="../hq.js"></script>
+<style>
+    body { font-family: 'Inter', sans-serif; background-color: #060a12; color: #f1f5f9; }
+    .glass-card { background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(14px); border: 1px solid rgba(51, 65, 85, 0.65); }
+
+    /* Более светлый и читаемый фон карточки рейдера */
+    .raider-card {
+      background: linear-gradient(155deg, rgba(30, 41, 59, 0.92) 0%, rgba(22, 33, 52, 0.94) 100%);
+      backdrop-filter: blur(14px);
+      transition: border-color 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .filter-pill.active { background: #0284c7; color: #ffffff; border-color: #38bdf8; }
+
+    /* Заполненные ячейки секунд марша — светло-зелёная заливка и чёткий тёмный шрифт */
+    .time-cell-box {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(71, 85, 105, 0.75);
+      transition: all 0.18s ease;
+    }
+    .time-cell-box.is-filled {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: rgba(52, 211, 153, 0.85);
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.18);
+    }
+    .time-cell-input {
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(71, 85, 105, 0.85);
+      color: #e2e8f0;
+      transition: all 0.18s ease;
+    }
+    .time-cell-input.is-filled {
+      background: #a7f3d0 !important;
+      border-color: #34d399 !important;
+      color: #022c22 !important;
+      font-weight: 800;
+      box-shadow: inset 0 1px 2px rgba(2, 44, 34, 0.15);
+    }
+    .time-cell-input.is-filled::placeholder { color: #065f46; }
+
+    /* Подсветка ячейки, соответствующей выбранной вкладке */
+    .time-cell-box.is-current-area {
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.85), 0 0 14px rgba(56, 189, 248, 0.28);
+    }
+    .time-cell-box.is-current-area.is-filled {
+      box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.95), 0 0 16px rgba(16, 185, 129, 0.35);
+    }
+
+    /* Красивый эффект активной области сбора рейдов */
+    @keyframes activeAreaGlow {
+      0%, 100% {
+        box-shadow: 0 0 18px var(--area-glow, rgba(56, 189, 248, 0.32)), inset 0 0 22px var(--area-inner, rgba(56, 189, 248, 0.08));
+      }
+      50% {
+        box-shadow: 0 0 30px var(--area-glow, rgba(56, 189, 248, 0.55)), inset 0 0 32px var(--area-inner, rgba(56, 189, 248, 0.16));
+      }
+    }
+    .area-card-enabled {
+      background: linear-gradient(150deg, rgba(22, 34, 56, 0.96) 0%, rgba(15, 23, 42, 0.94) 100%);
+      border-width: 1.5px;
+      animation: activeAreaGlow 2.8s ease-in-out infinite;
+    }
+
+    .area-tab-btn.is-selected {
+      background: linear-gradient(135deg, rgba(2, 132, 199, 0.35) 0%, rgba(37, 99, 235, 0.35) 100%);
+      border-color: #38bdf8;
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.25);
+    }
+    .area-tab-btn.is-live {
+      border-color: rgba(52, 211, 153, 0.75);
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.28);
+    }
+    .area-tab-btn.is-selected.is-live {
+      background: linear-gradient(135deg, rgba(5, 150, 105, 0.38) 0%, rgba(2, 132, 199, 0.38) 100%);
+      border-color: #34d399;
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.42);
+    }
+  </style>
+<link rel="stylesheet" href="../portal.css"></head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 selection:bg-sky-500 selection:text-white">
+
+  <header class="sticky top-0 z-30 bg-slate-925/95 backdrop-blur-md border-b border-slate-800 px-4 py-2.5">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <a href="../raids.html" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-sky-300 flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-arrow-left"></i><span>В Штаб Рейдов</span>
+        </a>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-sm text-white">🏰 БИТВА ЗА ЗАМОК</span>
+            <span id="userRoleBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30">Офицер</span>
+          </div>
+          <div class="text-[11px] text-slate-400" id="headerUserNick">Загрузка...</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="../ai.html" target="_blank" rel="noopener noreferrer"
+          class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600/85 to-sky-600/85 hover:from-indigo-500 hover:to-sky-500 border border-indigo-400/50 text-xs font-extrabold text-white shadow-md shadow-indigo-950/50 flex items-center gap-1.5 transition"
+          title="Открыть ИИ-Советника в новой вкладке">
+          <i class="fa-solid fa-robot text-sky-200"></i><span>ИИ-Советник</span>
+        </a>
+
+        <div id="castleAllianceGroup" class="flex items-center bg-slate-900 p-1 rounded-xl border border-slate-800 text-xs">
+          <button type="button" id="cFilterAll" onclick="setCastleAlliance('ALL')" class="filter-pill px-2.5 py-1 rounded-lg font-semibold text-slate-300 transition">Все</button>
+          <button type="button" id="cFilterMain" onclick="setCastleAlliance('Основа')" class="filter-pill active px-2.5 py-1 rounded-lg font-semibold text-slate-300 transition">Основа</button>
+          <button type="button" id="cFilterAcad" onclick="setCastleAlliance('Академия')" class="filter-pill px-2.5 py-1 rounded-lg font-semibold text-slate-300 transition">Академия</button>
+        </div>
+
+        <button type="button" onclick="resetCastleState()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-rose-950/60 border border-slate-700 text-xs text-slate-300 hover:text-rose-200 transition">
+          <i class="fa-solid fa-rotate-left mr-1"></i>Сбросить
+        </button>
+      </div>
+    </div>
+  </header><fieldset id="castleShare" class="p-2 flex flex-wrap items-center gap-2 text-xs">
+  <button class="px-3 py-2 rounded-xl bg-sky-700" onclick="shareCastle(false)">Загрузить общий план</button>
+  <button class="px-3 py-2 rounded-xl bg-slate-800" onclick="shareCastle(true)">Опубликовать план</button>
+  <span id="castleStatus" role="status">Правки сохраняются на устройстве до публикации</span></fieldset>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
+
+    <!-- 1. ДИПЛОМАТИЯ И ПАРАМЕТРЫ СБОРА -->
+    <section class="glass-card rounded-3xl p-5 border border-slate-800 space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4 text-xs">
+        <div>
+          <label class="block text-emerald-300 font-bold mb-1">🤝 Наши союзники (НЕ НАПАДАЕМ)</label>
+          <input id="castleAllies" type="text" oninput="saveAndRecalc()" placeholder="Напр: ZOV, MGX, LEO"
+            class="w-full bg-slate-900 border border-emerald-500/40 rounded-xl px-3 py-2 text-white focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-rose-300 font-bold mb-1">🎯 Наши противники (Цели)</label>
+          <input id="castleEnemies" type="text" oninput="saveAndRecalc()" placeholder="Напр: EMP, OST"
+            class="w-full bg-slate-900 border border-rose-500/40 rounded-xl px-3 py-2 text-white focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-sky-300 font-bold mb-1">⏱️ Время сбора (Ралли)</label>
+          <select id="castleDuration" onchange="saveAndRecalc()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 font-mono font-bold text-white">
+            <option value="300" selected>5 минут (05:00)</option>
+            <option value="600">10 минут (10:00)</option>
+            <option value="60">1 минута (01:00)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-amber-300 font-bold mb-1">⚡ Интервал ударов</label>
+          <select id="castleStep" onchange="saveAndRecalc()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 font-mono font-bold text-amber-300">
+            <option value="0" selected>0 сек (Синхронно в 1 сек)</option>
+            <option value="1">+1 сек (Каскад через 1с)</option>
+            <option value="2">+2 сек (Каскад через 2с)</option>
+            <option value="3">+3 сек (Каскад через 3с)</option>
+            <option value="5">+5 сек (Каскад через 5с)</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. ЛИДЕРЫ СБОРОВ И ВРЕМЯ ХОДА + ВКЛАДКИ 5 ОБЛАСТЕЙ -->
+    <section class="space-y-3">
+      <div class="glass-card rounded-3xl p-4 border border-slate-800 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h2 class="text-base font-extrabold text-white flex items-center gap-2">
+              <i class="fa-solid fa-crown text-amber-400"></i>
+              <span>Лидеры сборов и время хода (в секундах)</span>
+            </h2>
+            <span id="currentScopeBadge" class="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/35">Основа</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="activeAreaToggleBtn" type="button" onclick="toggleAreaEnabled(activeAreaTab)"
+              class="px-3 py-1.5 rounded-xl border text-xs font-bold transition flex items-center gap-1.5">
+            </button>
+            <button type="button" onclick="autoOrderByTimeForActiveArea()"
+              class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition flex items-center gap-1.5"
+              title="Выстроить порядок удара от самого долгого марша к самому быстрому">
+              <i class="fa-solid fa-arrow-down-wide-short text-sky-400"></i><span>По времени ↓</span>
+            </button>
+            <button type="button" onclick="addRaiderSlot()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition flex items-center gap-1.5">
+              <i class="fa-solid fa-plus"></i><span>Добавить рейдера</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Вкладки Север, Запад, Юг, Восток, Центр -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
+          <div id="areaTabsBar" class="flex flex-wrap items-center gap-1.5"></div>
+          <div id="areaTabHint" class="text-[11px] text-slate-400">
+            Секунды марша общие для всех вкладок • Статус «В бою» и порядок удара настраиваются для выбранной точки
+          </div>
+        </div>
+      </div>
+
+      <div id="raidersContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- 3. АВТОРАСЧЁТ ТАЙМИНГОВ ПО 5 ОБЛАСТЯМ -->
+    <section class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+        <h2 class="text-base font-extrabold text-white flex items-center gap-2">
+          <i class="fa-solid fa-stopwatch text-sky-400"></i> Расчёт запуска по 5 областям (Центр, Север, Запад, Юг, Восток)
+        </h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center bg-slate-900 p-0.5 rounded-xl border border-slate-800 text-[11px]">
+            <button type="button" id="resSortHitBtn" onclick="setResultsSortMode('hit')" class="filter-pill active px-2.5 py-1 rounded-lg font-bold text-slate-300 transition">🎯 По удару</button>
+            <button type="button" id="resSortLaunchBtn" onclick="setResultsSortMode('launch')" class="filter-pill px-2.5 py-1 rounded-lg font-bold text-slate-300 transition">⏱️ По запуску</button>
+          </div>
+          <button type="button" onclick="copyAllCastleOrders()" class="px-4 py-1.5 rounded-xl bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-500 hover:to-amber-500 text-xs font-extrabold text-white shadow transition flex items-center gap-1.5">
+            <i class="fa-solid fa-copy"></i><span>Скопировать общий приказ + дипломатию</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="areasResultsContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- 4. СОХРАНЯЕМЫЕ НАСТРОЙКИ СООТНОШЕНИЙ ВОЙСК И ГЕРОЕВ -->
+    <section class="glass-card rounded-3xl p-5 border border-slate-800 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
+        <div>
+          <h2 class="text-base font-extrabold text-white flex items-center gap-2">
+            <i class="fa-solid fa-sliders text-emerald-400"></i> Настройки сборов: Рейдер, Герои и Соотношение войск
+          </h2>
+          <p class="text-[11px] text-slate-400 mt-0.5">Сохраняйте рабочие связки для быстрой отправки команд в чат альянса прямо во время боя.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="copyAllPresets()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-sky-600 border border-slate-700 text-xs font-bold text-white transition flex items-center gap-1.5">
+            <i class="fa-solid fa-copy"></i><span>Скопировать все</span>
+          </button>
+          <button type="button" onclick="addPreset()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition flex items-center gap-1.5">
+            <i class="fa-solid fa-plus"></i><span>Добавить настройку</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Пул преднастроек соотношений войск (от 1 до 8, строго 100%) -->
+      <div id="ratioPoolPanel" class="bg-slate-900/75 border border-emerald-500/30 rounded-2xl p-3.5 space-y-2.5"></div>
+
+      <div id="presetsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- 5. ОТКРЫВАЮЩИЙСЯ / ЗАКРЫВАЮЩИЙСЯ БЛОК С ЗАМЕТКАМИ -->
+    <section class="glass-card rounded-3xl border border-slate-800 overflow-hidden">
+      <div onclick="toggleNotesBlock()" class="px-5 py-4 flex flex-wrap items-center justify-between gap-3 cursor-pointer hover:bg-slate-900/60 transition select-none">
+        <div class="flex items-center gap-2.5">
+          <i id="notesChevron" class="fa-solid fa-chevron-down text-sky-400 text-xs transition-transform duration-200"></i>
+          <h2 class="text-base font-extrabold text-white flex items-center gap-2">
+            <i class="fa-solid fa-note-sticky text-amber-400"></i> Тактические заметки по битве
+          </h2>
+          <span id="notesStatusBadge" class="hidden text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">Есть заметки</span>
+        </div>
+        <div class="flex items-center gap-2" onclick="event.stopPropagation()">
+          <button type="button" onclick="copyNotesText()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-sky-600 text-[11px] font-bold text-slate-200 hover:text-white transition">
+            <i class="fa-solid fa-copy mr-1"></i>Копировать
+          </button>
+          <button type="button" onclick="clearNotesText()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-700 text-[11px] font-bold text-slate-300 hover:text-white transition">
+            <i class="fa-solid fa-eraser mr-1"></i>Очистить
+          </button>
+        </div>
+      </div>
+
+      <div id="notesBody" class="hidden px-5 pb-5 pt-1 border-t border-slate-800/80 space-y-2">
+        <textarea id="castleNotesInput" rows="5" oninput="updateNotesText(this.value)"
+          placeholder="Запишите сюда договорённости с союзниками, план пересменок гарнизона, ответственных за турели, лимиты маршей и любые заметки на бой..."
+          class="w-full bg-slate-900/90 border border-slate-700 focus:border-sky-500 rounded-2xl p-3.5 text-xs sm:text-sm text-white placeholder-slate-500 leading-relaxed focus:outline-none resize-y"></textarea>
+        <div class="flex items-center justify-between text-[10px] font-mono text-slate-400">
+          <span>Автосохранение для выбранного альянса</span>
+          <span id="notesCharCount">0 симв.</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 bg-slate-900 border border-sky-500/50 text-sky-200 text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xl opacity-0 transition-opacity pointer-events-none">
+    Скопировано!
+  </div>
+
+  <script src="raid-core.js"></script>
+  <script>
+    const LEGACY_STORAGE_KEY = 'harmony_castle_v1';
+    const STORAGE_PREFIX = 'harmony_castle_v2_';
+
+    const AREAS = [
+      { key: 'center', label: 'ЦЕНТР (Замок)',   short: 'Центр',  icon: '🏰', color: 'border-amber-500/40 text-amber-300',   glow: 'rgba(245, 158, 11, 0.55)', inner: 'rgba(245, 158, 11, 0.14)', borderLive: 'border-amber-400' },
+      { key: 'north',  label: 'СЕВЕР (Турель)',  short: 'Север',  icon: '⬆️', color: 'border-sky-500/40 text-sky-300',       glow: 'rgba(56, 189, 248, 0.55)', inner: 'rgba(56, 189, 248, 0.14)', borderLive: 'border-sky-400' },
+      { key: 'west',   label: 'ЗАПАД (Турель)',  short: 'Запад',  icon: '⬅️', color: 'border-purple-500/40 text-purple-300', glow: 'rgba(192, 132, 252, 0.55)',inner: 'rgba(192, 132, 252, 0.14)',borderLive: 'border-purple-400' },
+      { key: 'south',  label: 'ЮГ (Турель)',     short: 'Юг',     icon: '⬇️', color: 'border-emerald-500/40 text-emerald-300',glow:'rgba(52, 211, 153, 0.55)', inner: 'rgba(52, 211, 153, 0.14)', borderLive: 'border-emerald-400' },
+      { key: 'east',   label: 'ВОСТОК (Турель)', short: 'Восток', icon: '➡️', color: 'border-rose-500/40 text-rose-300',     glow: 'rgba(251, 113, 133, 0.55)',inner: 'rgba(251, 113, 133, 0.14)',borderLive: 'border-rose-400' }
+    ];
+
+    const DEFAULT_RATIOS = ['50/20/30', '50/25/25', '60/20/20', '50/30/20', '50/15/35'];
+    const MIN_SAVED_RATIOS = 1;
+    const MAX_SAVED_RATIOS = 8;
+    const MAX_PRESET_HEROES = 5;
+
+    const CASTLE_HERO_GROUPS = [
+      { label: '⭐ Популярные (1-й слот)', isPopular: true, heroes: ['Джесси', 'Джассер', 'Со Юн', 'Патрик', 'Сергей', 'Райна', 'Филли', 'Джеронимо', 'Наталия', 'Гвен'] },
+      { label: 'Gen 1', gen: 1, heroes: ['Смит', 'Юджин', 'Чарли', 'Клорис', 'Сергей', 'Джесси', 'Патрик', 'Лумак Бокан', 'Лин Сюэ', 'Джина', 'Бахити', 'Джассер', 'Со Юн', 'Наталия', 'Молли', 'Джеронимо', 'Зинман'] },
+      { label: 'Gen 2', gen: 2, heroes: ['Флинт', 'Филли', 'Алонсо'] },
+      { label: 'Gen 3', gen: 3, heroes: ['Логан', 'Мия', 'Грег'] },
+      { label: 'Gen 4', gen: 4, heroes: ['Яхмос', 'Райна', 'Линн'] },
+      { label: 'Gen 5', gen: 5, heroes: ['Гектор', 'Нора', 'Гвен'] },
+      { label: 'Gen 6', gen: 6, heroes: ['Ву Минг', 'Рене', 'Уэйн'] },
+      { label: 'Gen 7', gen: 7, heroes: ['Эдит', 'Гордон', 'Брэдли'] },
+      { label: 'Gen 8', gen: 8, heroes: ['Гатот', 'Соня', 'Гендрик'] },
+      { label: 'Gen 9', gen: 9, heroes: ['Магнус', 'Фред', 'Ксура'] },
+      { label: 'Gen 10', gen: 10, heroes: ['Грегори', 'Фрея', 'Бланшет'] },
+      { label: 'Gen 11', gen: 11, heroes: ['Элеонора', 'Ллойд', 'Руфус'] },
+      { label: 'Gen 12', gen: 12, heroes: ['Гервор', 'Карол', 'Лигейя'] },
+      { label: 'Gen 13', gen: 13, heroes: ['Гисела', 'Флора', 'Вулканс'] },
+      { label: 'Gen 14', gen: 14, heroes: ['Элиф', 'Доминик', 'Кара'] },
+      { label: 'Gen 15', gen: 15, heroes: ['Хэнк', 'Эстрелла', 'Вивека'] },
+      { label: 'Gen 16', gen: 16, heroes: ['Сейгель', 'Урсар', 'Эйслинг'] },
+      { label: 'Gen 17', gen: 17, heroes: ['Эйден', 'Берта', 'Элеанор'] }
+    ];
+
+    const HERO_NAME_TO_GEN = {};
+    const HERO_KEY_TO_GEN = { 'миа': 3, 'рейна': 4 };
+    CASTLE_HERO_GROUPS.forEach(group => {
+      if (!group.gen) return;
+      group.heroes.forEach(hName => {
+        HERO_NAME_TO_GEN[hName] = group.gen;
+        HERO_KEY_TO_GEN[hName.toLowerCase().replace(/\s+/g, '_')] = group.gen;
+      });
+    });
+
+    function detectCurrentServerGen() {
+      let maxGen = Number(HQ.session.getItem('harmony_detected_gen')) || 0;
+
+      const playersSources = [];
+      if (window.RaidCore) {
+        if (Array.isArray(RaidCore.allPlayers)) playersSources.push(RaidCore.allPlayers);
+        if (Array.isArray(RaidCore.players)) playersSources.push(RaidCore.players);
+      }
+      try {
+        const cached = JSON.parse(HQ.session.getItem('harmony_session_cache') || 'null');
+        if (cached && Array.isArray(cached.allPlayers)) playersSources.push(cached.allPlayers);
+      } catch (e) {}
+
+      playersSources.forEach(list => {
+        list.forEach(p => {
+          const hd = p && p.heroesData;
+          if (!hd || typeof hd !== 'object') return;
+          Object.keys(hd).forEach(k => {
+            if (k.startsWith('_') || !hd[k] || !hd[k].configured) return;
+            const g = HERO_KEY_TO_GEN[k.toLowerCase()] || 0;
+            if (g > maxGen) maxGen = g;
+          });
+        });
+      });
+
+      return maxGen >= 1 ? maxGen : 17;
+    }
+
+    let currentAllianceScope = 'Основа';
+    let activeAreaTab = 'center';
+    let castleState = null;
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"');
+    }
+
+    function parseValidRatio(ratioStr) {
+      const parts = String(ratioStr || '').trim().split('/').map(s => s.trim());
+      if (parts.length !== 3 || parts.some(p => !/^\d+$/.test(p))) return null;
+      const nums = parts.map(Number);
+      if (nums.some(n => n < 0 || n > 100)) return null;
+      if (nums[0] + nums[1] + nums[2] !== 100) return null;
+      return `${nums[0]}/${nums[1]}/${nums[2]}`;
+    }
+
+    function normalizeSavedRatiosList(list) {
+      const clean = [];
+      if (Array.isArray(list)) {
+        list.forEach(item => {
+          const valid = parseValidRatio(item);
+          if (valid && !clean.includes(valid) && clean.length < MAX_SAVED_RATIOS) {
+            clean.push(valid);
+          }
+        });
+      }
+      return clean.length >= MIN_SAVED_RATIOS ? clean : [...DEFAULT_RATIOS];
+    }
+
+    function normalizePresetHeroesList(pr) {
+      const result = [];
+      if (Array.isArray(pr.heroes)) {
+        pr.heroes.forEach(h => {
+          const name = String(h || '').trim();
+          if (name && !result.includes(name) && result.length < MAX_PRESET_HEROES) {
+            result.push(name);
+          }
+        });
+        return result;
+      }
+      if (pr.hero && typeof pr.hero === 'string') {
+        const cleaned = pr.hero.replace(/\(.*?\)/g, '');
+        cleaned.split(/[\/,]+/).forEach(part => {
+          const name = part.trim();
+          if (name && !result.includes(name) && result.length < MAX_PRESET_HEROES) {
+            result.push(name);
+          }
+        });
+      }
+      return result;
+    }
+
+async function shareCastle(push){
+  if(!RaidCore.user?.isOfficer||!castleState)return showToast('Дождитесь загрузки штаба');
+  const scope=currentAllianceScope;
+  if(scope==='ALL')return showToast('Выберите Основу или Академию. Общий обзор хранится на устройстве.');
+  const bar=document.getElementById('castleShare');
+  if(bar.disabled)return;
+  saveCastleStateOnly();
+  const copy=JSON.stringify(castleState);
+  const payload={passcode:RaidCore.getPasscode(),configKey:'castle_'+scope};
+  if(push&&!confirm('Заменить общий план «'+scope+'» текущим? Другие офицеры смогут загрузить его.'))return;
+  bar.disabled=true;
+  const label=document.getElementById('castleStatus');label.textContent='Подключение…';
+  try{
+    const reply=await HQ.request(null,{headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...payload,action:push?'save_event_config':'get_event_config',config:push?JSON.parse(copy):undefined})}).then(r=>r.json());
+    if(!reply.ok)throw Error(reply.error);
+    if(push){label.textContent='План «'+scope+'» опубликован · '+reply.updatedAt;return}
+    if(!reply.config){label.textContent='Нет общего плана для «'+scope+'»';return}
+    if(scope!==currentAllianceScope||copy!==JSON.stringify(castleState))throw Error('План изменён на устройстве. Повторите загрузку.');
+    if(!confirm('Заменить местный план «'+scope+'» версией от '+reply.updatedAt+'?')){label.textContent='Оставлен местный план';return}
+    HQ.local.setItem(getScopeStorageKey(scope),JSON.stringify(reply.config));
+    loadCastleStateForScope(scope);
+    label.textContent='Загружен план «'+scope+'» · '+reply.updatedAt;
+  }catch(e){label.textContent=e.message||'Нет связи'}finally{bar.disabled=false}
+}
+
+    function getScopeStorageKey(scope) {
+      return STORAGE_PREFIX + scope;
+    }
+
+    function createEmptyRaiderSlot(allianceTag = '') {
+      return {
+        playerKey: '',
+        nick: '',
+        alliance: allianceTag || (currentAllianceScope === 'ALL' ? '' : currentAllianceScope),
+        info: '',
+        times: { north: '', west: '', center: '', east: '', south: '' },
+        areaActive: { center: true, north: true, west: true, south: true, east: true },
+        areaOrder: { center: 99, north: 99, west: 99, south: 99, east: 99 }
+      };
+    }
+
+    function createDefaultPresets() {
+      return [
+        { id: 'pr_1', title: 'Штурм Замка (база)', raider: '', heroes: ['Джесси', 'Джассер', 'Со Юн'], ratio: '50/20/30', note: 'Синхронный сбор, не ставить Джину' },
+        { id: 'pr_2', title: 'Гарнизон Замка / Турели', raider: '', heroes: ['Патрик', 'Сергей'], ratio: '60/20/20', note: 'Усиленный авангард для удержания' }
+      ];
+    }
+
+    function createEmptyCastleState(scope) {
+      const tag = scope === 'ALL' ? '' : scope;
+      return {
+        allies: '',
+        enemies: '',
+        duration: 300,
+        step: 0,
+        areaEnabled: { center: false, north: false, west: false, south: false, east: false },
+        raiders: [
+          createEmptyRaiderSlot(tag),
+          createEmptyRaiderSlot(tag),
+          createEmptyRaiderSlot(tag),
+          createEmptyRaiderSlot(tag)
+        ],
+        savedRatios: [...DEFAULT_RATIOS],
+        presets: createDefaultPresets(),
+        notes: '',
+        notesOpen: false
+      };
+    }
+
+    function normalizeCastleState(raw, scope) {
+      const def = createEmptyCastleState(scope);
+      if (!raw || typeof raw !== 'object') return def;
+
+      const savedRatios = normalizeSavedRatiosList(raw.savedRatios);
+      const rawPresets = Array.isArray(raw.presets) ? raw.presets : def.presets;
+      const normalizedPresets = rawPresets.map((pr, idx) => {
+        const validRatio = parseValidRatio(pr.ratio);
+        const chosenRatio = (validRatio && savedRatios.includes(validRatio)) ? validRatio : savedRatios[0];
+        return {
+          id: pr.id || ('pr_' + Date.now() + '_' + idx),
+          title: String(pr.title || ''),
+          raider: String(pr.raider || ''),
+          heroes: normalizePresetHeroesList(pr),
+          ratio: chosenRatio,
+          note: String(pr.note || '')
+        };
+      });
+
+      const st = {
+        allies: String(raw.allies || ''),
+        enemies: String(raw.enemies || ''),
+        duration: Number(raw.duration) || 300,
+        step: Number(raw.step) || 0,
+        areaEnabled: { center: false, north: false, west: false, south: false, east: false, ...(raw.areaEnabled || {}) },
+        raiders: Array.isArray(raw.raiders) && raw.raiders.length > 0 ? raw.raiders : def.raiders,
+        savedRatios,
+        presets: normalizedPresets,
+        notes: String(raw.notes || ''),
+        notesOpen: !!raw.notesOpen
+      };
+
+      st.raiders = st.raiders.map((r, i) => {
+        const legacyActive = r.active !== false;
+        const times = { north: '', west: '', center: '', east: '', south: '', ...(r.times || {}) };
+        const areaActive = {};
+        const areaOrder = {};
+        AREAS.forEach(a => {
+          areaActive[a.key] = (r.areaActive && r.areaActive[a.key] !== undefined) ? !!r.areaActive[a.key] : legacyActive;
+          areaOrder[a.key] = (r.areaOrder && Number(r.areaOrder[a.key]) > 0) ? Number(r.areaOrder[a.key]) : (i + 1);
+        });
+        return {
+          playerKey: String(r.playerKey || ''),
+          nick: String(r.nick || ''),
+          alliance: String(r.alliance || (scope === 'ALL' ? '' : scope)),
+          info: String(r.info || ''),
+          times,
+          areaActive,
+          areaOrder
+        };
+      });
+
+      normalizeAllAreasOrders(st);
+      return st;
+    }
+
+    function readScopeRawState(scope) {
+      try {
+        const saved = HQ.local.getItem(getScopeStorageKey(scope));
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+
+      // Одноразовая миграция старых данных v1 в «Основа»
+      if (scope === 'Основа') {
+        try {
+          const legacy = HQ.local.getItem(LEGACY_STORAGE_KEY);
+          if (legacy) return JSON.parse(legacy);
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    // При выборе «Все» объединяем настроенных рейдеров из «Основа» и «Академия»
+    function buildMergedAllState() {
+      const existingAll = normalizeCastleState(readScopeRawState('ALL'), 'ALL');
+      const mainRaw = readScopeRawState('Основа');
+      const acadRaw = readScopeRawState('Академия');
+
+      const mergedByKey = new Map();
+      const registerSource = (raw, sourceAlliance) => {
+        if (!raw || !Array.isArray(raw.raiders)) return;
+        const norm = normalizeCastleState(raw, sourceAlliance);
+        norm.raiders.forEach(r => {
+          if (!r.nick && !r.playerKey) return;
+          const k = r.playerKey || ('NICK:' + r.nick.toLowerCase());
+          mergedByKey.set(k, { ...r, alliance: r.alliance || sourceAlliance });
+        });
+      };
+
+      registerSource(mainRaw, 'Основа');
+      registerSource(acadRaw, 'Академия');
+
+      if (mergedByKey.size === 0) return existingAll;
+
+      const existingKeys = new Set();
+      const finalRaiders = [];
+
+      // Сохраняем текущие карточки в «Все» и подтягиваем свежие времена марша из родного альянса
+      existingAll.raiders.forEach(r => {
+        if (!r.nick && !r.playerKey) return;
+        const k = r.playerKey || ('NICK:' + r.nick.toLowerCase());
+        existingKeys.add(k);
+        const src = mergedByKey.get(k);
+        if (src) {
+          AREAS.forEach(a => {
+            if (!r.times[a.key] && src.times[a.key]) r.times[a.key] = src.times[a.key];
+          });
+          if (!r.alliance && src.alliance) r.alliance = src.alliance;
+        }
+        finalRaiders.push(r);
+      });
+
+      // Добавляем тех рейдеров из Основы и Академии, которых ещё нет в «Все»
+      mergedByKey.forEach((src, k) => {
+        if (!existingKeys.has(k)) {
+          finalRaiders.push({
+            ...src,
+            times: { ...src.times },
+            areaActive: { ...src.areaActive },
+            areaOrder: { ...src.areaOrder }
+          });
+        }
+      });
+
+      if (finalRaiders.length > 0) {
+        existingAll.raiders = finalRaiders;
+      }
+
+      if (!existingAll.allies && mainRaw && mainRaw.allies) existingAll.allies = mainRaw.allies;
+      if (!existingAll.enemies && mainRaw && mainRaw.enemies) existingAll.enemies = mainRaw.enemies;
+
+      normalizeAllAreasOrders(existingAll);
+      return existingAll;
+    }
+
+    function syncTimeBackToHomeAlliance(raider, areaKey, val) {
+      if (currentAllianceScope !== 'ALL' || !raider || (!raider.playerKey && !raider.nick)) return;
+      const home = raider.alliance;
+      if (home !== 'Основа' && home !== 'Академия') return;
+      const rawHome = readScopeRawState(home);
+      if (!rawHome || !Array.isArray(rawHome.raiders)) return;
+
+      let changed = false;
+      rawHome.raiders.forEach(hr => {
+        const sameKey = raider.playerKey && hr.playerKey === raider.playerKey;
+        const sameNick = !raider.playerKey && hr.nick && hr.nick.toLowerCase() === raider.nick.toLowerCase();
+        if (sameKey || sameNick) {
+          if (!hr.times) hr.times = { north: '', west: '', center: '', east: '', south: '' };
+          hr.times[areaKey] = val;
+          changed = true;
+        }
+      });
+      if (changed) {
+        HQ.local.setItem(getScopeStorageKey(home), JSON.stringify(rawHome));
+      }
+    }
+
+    function loadCastleStateForScope(scope) {
+      currentAllianceScope = scope;
+      if (scope === 'ALL') {
+        castleState = buildMergedAllState();
+      } else {
+        castleState = normalizeCastleState(readScopeRawState(scope), scope);
+      }
+
+      document.getElementById('castleAllies').value = castleState.allies || '';
+      document.getElementById('castleEnemies').value = castleState.enemies || '';
+      document.getElementById('castleDuration').value = castleState.duration || 300;
+      document.getElementById('castleStep').value = castleState.step || 0;
+
+      const scopeBadge = document.getElementById('currentScopeBadge');
+      if (scopeBadge) {
+        scopeBadge.textContent = scope === 'ALL' ? 'Все альянсы (Основа + Академия)' : `Альянс: ${scope}`;
+      }
+
+      renderNotesUI();
+      renderAreaTabs();
+      renderRaiders();
+      renderAreaResults();
+      renderPresets();
+    }
+
+    function saveCastleStateOnly() {
+      if (!castleState) return;
+      castleState.allies = document.getElementById('castleAllies').value.trim();
+      castleState.enemies = document.getElementById('castleEnemies').value.trim();
+      castleState.duration = Number(document.getElementById('castleDuration').value) || 300;
+      castleState.step = Number(document.getElementById('castleStep').value) || 0;
+      HQ.local.setItem(getScopeStorageKey(currentAllianceScope), JSON.stringify(castleState));
+    }
+
+    function saveAndRecalc() {
+      saveCastleStateOnly();
+      renderAreaTabs();
+      renderAreaResults();
+    }
+
+    function resetCastleState() {
+      const scopeName = currentAllianceScope === 'ALL' ? '«Все»' : `альянса «${currentAllianceScope}»`;
+      if (!confirm(`Очистить карточки рейдеров, времена хода и настройки для ${scopeName}?`)) return;
+      HQ.local.removeItem(getScopeStorageKey(currentAllianceScope));
+      if (currentAllianceScope === 'Основа') HQ.local.removeItem(LEGACY_STORAGE_KEY);
+      castleState = createEmptyCastleState(currentAllianceScope);
+      document.getElementById('castleAllies').value = '';
+      document.getElementById('castleEnemies').value = '';
+      document.getElementById('castleDuration').value = 300;
+      document.getElementById('castleStep').value = 0;
+      saveCastleStateOnly();
+      renderNotesUI();
+      renderAreaTabs();
+      renderRaiders();
+      renderAreaResults();
+      renderPresets();
+      showToast(`Данные ${scopeName} сброшены`);
+    }
+
+    function setCastleAlliance(val) {
+      if (castleState) saveCastleStateOnly();
+      RaidCore.activeAlliance = val;
+      document.getElementById('cFilterAll').classList.toggle('active', val === 'ALL');
+      document.getElementById('cFilterMain').classList.toggle('active', val === 'Основа');
+      document.getElementById('cFilterAcad').classList.toggle('active', val === 'Академия');
+      loadCastleStateForScope(val);
+    }
+
+    // ==================== ВКЛАДКИ ОБЛАСТЕЙ И ПОРЯДОК УДАРА ====================
+    function getActiveNamedIndicesForArea(stateObj, areaKey) {
+      return stateObj.raiders
+        .map((r, idx) => ({ r, idx }))
+        .filter(({ r }) => r.nick && r.areaActive && r.areaActive[areaKey] !== false)
+        .sort((a, b) => {
+          const oa = (a.r.areaOrder && Number(a.r.areaOrder[areaKey])) || 999;
+          const ob = (b.r.areaOrder && Number(b.r.areaOrder[areaKey])) || 999;
+          if (oa !== ob) return oa - ob;
+          return a.idx - b.idx;
+        })
+        .map(x => x.idx);
+    }
+
+    function normalizeAreaOrder(stateObj, areaKey) {
+      const ordered = getActiveNamedIndicesForArea(stateObj, areaKey);
+      ordered.forEach((raiderIdx, pos) => {
+        if (!stateObj.raiders[raiderIdx].areaOrder) stateObj.raiders[raiderIdx].areaOrder = {};
+        stateObj.raiders[raiderIdx].areaOrder[areaKey] = pos + 1;
+      });
+    }
+
+    function normalizeAllAreasOrders(stateObj) {
+      AREAS.forEach(a => normalizeAreaOrder(stateObj, a.key));
+    }
+
+    function setActiveAreaTab(areaKey) {
+      activeAreaTab = areaKey;
+      renderAreaTabs();
+      renderRaiders();
+    }
+
+    function toggleAreaEnabled(areaKey) {
+      if (!castleState.areaEnabled) castleState.areaEnabled = {};
+      castleState.areaEnabled[areaKey] = !castleState.areaEnabled[areaKey];
+      saveCastleStateOnly();
+      renderAreaTabs();
+      renderAreaResults();
+      const areaObj = AREAS.find(a => a.key === areaKey);
+      if (areaObj) {
+        showToast(castleState.areaEnabled[areaKey]
+          ? `${areaObj.icon} Область «${areaObj.short}» включена в активный бой`
+          : `${areaObj.icon} Область «${areaObj.short}» выключена`);
+      }
+    }
+
+    function renderAreaTabs() {
+      const bar = document.getElementById('areaTabsBar');
+      if (!bar || !castleState) return;
+
+      bar.innerHTML = AREAS.map(a => {
+        const isSelected = a.key === activeAreaTab;
+        const isLive = !!(castleState.areaEnabled && castleState.areaEnabled[a.key]);
+        const activeCount = getActiveNamedIndicesForArea(castleState, a.key).length;
+
+        const liveDot = isLive
+          ? `<span class="relative flex h-2 w-2 ml-0.5"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span></span>`
+          : '';
+
+        return `
+          <button type="button" onclick="setActiveAreaTab('${a.key}')"
+            class="area-tab-btn ${isSelected ? 'is-selected' : 'bg-slate-900/90 hover:bg-slate-800 border-slate-700 text-slate-300'} ${isLive ? 'is-live' : ''} px-3 py-1.5 rounded-xl border text-xs font-bold transition flex items-center gap-1.5">
+            <span>${a.icon}</span>
+            <span>${a.short}</span>
+            <span class="font-mono text-[10px] px-1.5 py-0.2 rounded-md ${isSelected ? 'bg-slate-950/60 text-sky-200' : 'bg-slate-950/80 text-slate-400'}">${activeCount}</span>
+            ${liveDot}
+          </button>
+        `;
+      }).join('');
+
+      const curArea = AREAS.find(a => a.key === activeAreaTab) || AREAS[0];
+      const curLive = !!(castleState.areaEnabled && castleState.areaEnabled[curArea.key]);
+      const toggleBtn = document.getElementById('activeAreaToggleBtn');
+      if (toggleBtn) {
+        if (curLive) {
+          toggleBtn.className = 'px-3 py-1.5 rounded-xl border text-xs font-extrabold transition flex items-center gap-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 border-emerald-400 text-emerald-200 shadow-[0_0_16px_rgba(16,185,129,0.35)]';
+          toggleBtn.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span><span>${curArea.icon} ${curArea.short}: АКТИВНА</span>`;
+        } else {
+          toggleBtn.className = 'px-3 py-1.5 rounded-xl border text-xs font-bold transition flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-300';
+          toggleBtn.innerHTML = `<i class="fa-solid fa-power-off text-slate-400 text-[11px]"></i><span>Включить «${curArea.short}»</span>`;
+        }
+      }
+    }
+
+    let resultsSortMode = 'hit'; // 'hit' — по порядку удара (#1..#N), 'launch' — по времени запуска
+
+    function setResultsSortMode(mode) {
+      resultsSortMode = mode === 'launch' ? 'launch' : 'hit';
+      const hitBtn = document.getElementById('resSortHitBtn');
+      const launchBtn = document.getElementById('resSortLaunchBtn');
+      if (hitBtn) hitBtn.classList.toggle('active', resultsSortMode === 'hit');
+      if (launchBtn) launchBtn.classList.toggle('active', resultsSortMode === 'launch');
+      renderAreaResults();
+    }
+
+    function setRaiderOrderForActiveArea(raiderIdx, newPos) {
+      const ordered = getActiveNamedIndicesForArea(castleState, activeAreaTab);
+      const curPosIdx = ordered.indexOf(raiderIdx);
+      if (curPosIdx === -1) return;
+
+      const targetIdx = Math.max(0, Math.min(ordered.length - 1, newPos - 1));
+      ordered.splice(curPosIdx, 1);
+      ordered.splice(targetIdx, 0, raiderIdx);
+
+      ordered.forEach((rIdx, i) => {
+        castleState.raiders[rIdx].areaOrder[activeAreaTab] = i + 1;
+      });
+
+      // Если стоял режим 0 сек (синхронно), автоматически включаем каскад +1 сек для пересчёта времени под выбранный порядок
+      const stepEl = document.getElementById('castleStep');
+      let switchedToCascade = false;
+      if (stepEl && Number(stepEl.value) === 0 && curPosIdx !== targetIdx) {
+        stepEl.value = '1';
+        castleState.step = 1;
+        switchedToCascade = true;
+      }
+
+      saveCastleStateOnly();
+      renderRaiders();
+      renderAreaResults();
+      if (switchedToCascade) {
+        showToast('Включён каскад +1с для соблюдения порядка удара (интервал можно изменить сверху)');
+      }
+    }
+
+    function autoOrderByTimeForActiveArea() {
+      const ordered = getActiveNamedIndicesForArea(castleState, activeAreaTab);
+      if (ordered.length <= 1) return;
+
+      ordered.sort((aIdx, bIdx) => {
+        const ta = Number(castleState.raiders[aIdx].times[activeAreaTab]) || 0;
+        const tb = Number(castleState.raiders[bIdx].times[activeAreaTab]) || 0;
+        return tb - ta;
+      });
+
+      ordered.forEach((rIdx, i) => {
+        castleState.raiders[rIdx].areaOrder[activeAreaTab] = i + 1;
+      });
+
+      saveCastleStateOnly();
+      renderRaiders();
+      renderAreaResults();
+      const curArea = AREAS.find(a => a.key === activeAreaTab);
+      showToast(`Порядок (${curArea ? curArea.short : ''}) выстроен по времени марша ↓`);
+    }
+
+    // ==================== КАРТОЧКИ РЕЙДЕРОВ ====================
+    function addRaiderSlot() {
+      castleState.raiders.push(createEmptyRaiderSlot());
+      normalizeAllAreasOrders(castleState);
+      renderRaiders();
+      saveAndRecalc();
+    }
+
+    function removeRaiderSlot(idx) {
+      if (castleState.raiders.length <= 1) return;
+      castleState.raiders.splice(idx, 1);
+      normalizeAllAreasOrders(castleState);
+      renderRaiders();
+      saveAndRecalc();
+    }
+
+    function getAssignmentsMap() {
+      const map = {};
+      castleState.raiders.forEach((r, i) => {
+        if (r.playerKey) {
+          if (!map[r.playerKey]) map[r.playerKey] = [];
+          map[r.playerKey].push(`Рейдер #${i + 1}`);
+        }
+      });
+      return map;
+    }
+
+    function pickRaider(idx) {
+      RaidCore.openPicker({
+        title: `Выбор Лидера для слота «Рейдер #${idx + 1}»`,
+        defaultSort: 'rallyCap',
+        assignmentsMap: getAssignmentsMap(),
+        onSelect: (player) => {
+          const r = castleState.raiders[idx];
+          r.playerKey = RaidCore.getPlayerKey(player);
+          r.nick = player.nick;
+          r.alliance = player.alliance || (currentAllianceScope === 'ALL' ? 'Основа' : currentAllianceScope);
+          r.info = `Печь: ${player.furnaceLevel || '—'} • Сбор: ${(Number(player.rallyCap) || 0).toLocaleString('ru-RU')}`;
+          normalizeAllAreasOrders(castleState);
+          renderRaiders();
+          renderPresets();
+          saveAndRecalc();
+        }
+      });
+    }
+
+    function toggleRaiderActiveForArea(idx) {
+      const r = castleState.raiders[idx];
+      if (!r) return;
+      if (!r.areaActive) r.areaActive = {};
+      r.areaActive[activeAreaTab] = (r.areaActive[activeAreaTab] === false);
+      normalizeAreaOrder(castleState, activeAreaTab);
+      saveCastleStateOnly();
+      renderAreaTabs();
+      renderRaiders();
+      renderAreaResults();
+    }
+
+    function updateRaiderTime(idx, areaKey, val, inputEl) {
+      const r = castleState.raiders[idx];
+      if (!r) return;
+      r.times[areaKey] = val;
+
+      // Мгновенная светло-зелёная подсветка заполненной ячейки без перерисовки всей карточки
+      if (inputEl) {
+        const hasVal = Number(val) > 0;
+        inputEl.classList.toggle('is-filled', hasVal);
+        const cellBox = inputEl.closest('.time-cell-box');
+        if (cellBox) cellBox.classList.toggle('is-filled', hasVal);
+      }
+
+      syncTimeBackToHomeAlliance(r, areaKey, val);
+      saveAndRecalc();
+    }
+
+    function buildTimeCellHtml(idx, areaKey, iconLabel, labelColorCls, val) {
+      const hasVal = Number(val) > 0;
+      const isCurArea = areaKey === activeAreaTab;
+      const filledBoxCls = hasVal ? 'is-filled' : '';
+      const filledInpCls = hasVal ? 'is-filled' : '';
+      const curAreaCls = isCurArea ? 'is-current-area' : '';
+
+      return `
+        <div class="time-cell-box ${filledBoxCls} ${curAreaCls} p-1.5 rounded-xl">
+          <div class="${hasVal ? 'text-emerald-200 font-bold' : labelColorCls} mb-1 truncate">${iconLabel}</div>
+          <input type="number" min="0" placeholder="сек" value="${escapeHtml(val || '')}"
+            oninput="updateRaiderTime(${idx}, '${areaKey}', this.value, this)"
+            class="time-cell-input ${filledInpCls} w-full rounded-lg px-1.5 py-1 text-center text-xs focus:outline-none focus:ring-1 focus:ring-sky-400" />
+        </div>
+      `;
+    }
+
+    function renderRaiders() {
+      const container = document.getElementById('raidersContainer');
+      if (!container || !castleState) return;
+
+      const curAreaObj = AREAS.find(a => a.key === activeAreaTab) || AREAS[0];
+      const activeNamedOrder = getActiveNamedIndicesForArea(castleState, activeAreaTab);
+      const activeTotal = activeNamedOrder.length;
+
+      container.innerHTML = castleState.raiders.map((r, idx) => {
+        const isActive = !r.areaActive || r.areaActive[activeAreaTab] !== false;
+        const myPos = activeNamedOrder.indexOf(idx) + 1; // 1..activeTotal или 0
+        const allianceTagHtml = (currentAllianceScope === 'ALL' && r.alliance)
+          ? `<span class="ml-1.5 px-1.5 py-0.2 rounded text-[9px] font-bold ${r.alliance === 'Академия' ? 'bg-purple-500/25 text-purple-200 border border-purple-400/40' : 'bg-sky-500/25 text-sky-200 border border-sky-400/40'}">${escapeHtml(r.alliance)}</span>`
+          : '';
+
+        const cardBorder = isActive
+          ? (r.nick ? 'border-emerald-400/50 shadow-lg shadow-slate-950/60' : 'border-slate-600/70')
+          : 'border-slate-700/60 opacity-55';
+
+        const toggleBtnStyle = isActive
+          ? 'bg-emerald-500/25 hover:bg-emerald-500/40 border-emerald-400/60 text-emerald-200'
+          : 'bg-slate-900/90 hover:bg-slate-800 border-slate-600 text-slate-400';
+
+        let orderBarHtml = '';
+        if (isActive && r.nick && activeTotal > 0) {
+          const btns = [];
+          for (let pos = 1; pos <= activeTotal; pos++) {
+            const isChosen = pos === myPos;
+            btns.push(`
+              <button type="button" onclick="setRaiderOrderForActiveArea(${idx}, ${pos})"
+                class="w-7 h-7 rounded-lg font-mono text-xs font-extrabold border transition ${
+                  isChosen
+                    ? 'bg-amber-400 border-amber-300 text-slate-950 shadow-md shadow-amber-500/30 scale-105'
+                    : 'bg-slate-900/90 hover:bg-slate-700 border-slate-600 text-slate-200'
+                }" title="Заход ударом №${pos} на ${curAreaObj.short}">${pos}</button>
+            `);
+          }
+          orderBarHtml = `
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/75 border border-slate-700/80 rounded-xl px-2.5 py-1.5">
+              <span class="text-[10px] font-mono text-amber-300 font-bold uppercase">${curAreaObj.icon} Порядок удара:</span>
+              <div class="flex flex-wrap items-center gap-1">${btns.join('')}</div>
+            </div>
+          `;
+        } else if (!isActive) {
+          orderBarHtml = `
+            <div class="text-[10px] font-mono text-slate-400 bg-slate-950/60 border border-slate-800 rounded-xl px-2.5 py-1.5 text-center">
+              В резерве для точки «${curAreaObj.short}» (время марша сохранено)
+            </div>
+          `;
+        }
+
+        return `
+          <div class="raider-card rounded-3xl p-4 border ${cardBorder} space-y-3">
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-700/80">
+              <div class="min-w-0">
+                <div class="text-[10px] font-mono ${isActive ? 'text-amber-300' : 'text-slate-400'} font-bold uppercase flex items-center flex-wrap">
+                  <span>Рейдер #${idx + 1} ${isActive ? '' : '• Резерв'}</span>
+                  ${allianceTagHtml}
+                </div>
+                <div class="text-sm font-extrabold ${isActive ? 'text-white' : 'text-slate-300'} truncate">${escapeHtml(r.nick || 'Не выбран')}</div>
+                <div class="text-[10px] font-mono text-slate-300/80 truncate">${escapeHtml(r.info || 'Нажмите «Выбрать»')}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="toggleRaiderActiveForArea(${idx})"
+                  title="${isActive ? 'Идёт на «' + curAreaObj.short + '» (нажмите, чтобы убрать в резерв)' : 'В резерве для «' + curAreaObj.short + '» (нажмите, чтобы включить)'}"
+                  class="px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition flex items-center gap-1 ${toggleBtnStyle}">
+                  <i class="fa-solid ${isActive ? 'fa-check' : 'fa-pause'} text-[10px]"></i>
+                  <span>${isActive ? 'В бою' : 'Резерв'}</span>
+                </button>
+                <button type="button" onclick="pickRaider(${idx})" class="px-2.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white transition">
+                  ${r.nick ? 'Сменить' : 'Выбрать'}
+                </button>
+                ${castleState.raiders.length > 1 ? `<button type="button" onclick="removeRaiderSlot(${idx})" class="p-1.5 rounded-xl bg-slate-900/90 hover:bg-rose-950 text-slate-300 hover:text-rose-400" title="Удалить карточку"><i class="fa-solid fa-trash text-xs"></i></button>` : ''}
+              </div>
+            </div>
+
+            ${orderBarHtml}
+
+            <!-- Крестообразная схема ввода времени хода (в секундах) -->
+            <div class="grid grid-cols-3 gap-2 text-center text-[10px] font-mono">
+              <div></div>
+              ${buildTimeCellHtml(idx, 'north', '⬆️ Север', 'text-sky-300', r.times.north)}
+              <div></div>
+
+              ${buildTimeCellHtml(idx, 'west', '⬅️ Запад', 'text-purple-300', r.times.west)}
+              ${buildTimeCellHtml(idx, 'center', '🏰 Центр', 'text-amber-300 font-bold', r.times.center)}
+              ${buildTimeCellHtml(idx, 'east', '➡️ Восток', 'text-rose-300', r.times.east)}
+
+              <div></div>
+              ${buildTimeCellHtml(idx, 'south', '⬇️ Юг', 'text-emerald-300', r.times.south)}
+              <div></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== РАСЧЁТ СИНХРОННОГО И КАСКАДНОГО ЗАПУСКА ====================
+    function formatTimer(sec) {
+      if (sec < 0) return '00:00 (опозд.)';
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function buildAreaCalc(areaKey) {
+      const duration = castleState.duration || 300;
+      const step = castleState.step || 0;
+
+      // Берём только активных рейдеров для данной области с заполненным временем, строго в заданном порядке удара
+      const activeIndices = getActiveNamedIndicesForArea(castleState, areaKey);
+      const entries = activeIndices
+        .map(idx => castleState.raiders[idx])
+        .filter(r => Number(r.times[areaKey]) > 0)
+        .map((r, hitIdx) => ({
+          nick: r.nick,
+          alliance: r.alliance || '',
+          travel: Number(r.times[areaKey]),
+          hitOrder: hitIdx + 1,
+          hitOffsetSec: hitIdx * step,
+          offsetScore: Number(r.times[areaKey]) - (hitIdx * step)
+        }));
+
+      if (entries.length === 0) return [];
+
+      // Максимальный (travel - hitIdx * step) определяет того, кто обязан нажать СТАРТ первым,
+      // чтобы каждый рейдер пришёл точно в свой порядок удара с интервалом step
+      const maxOffset = Math.max(...entries.map(e => e.offsetScore));
+
+      const calculated = entries.map(e => {
+        const delay = maxOffset - e.offsetScore;
+        return {
+          nick: e.nick,
+          alliance: e.alliance,
+          travel: e.travel,
+          hitOrder: e.hitOrder,
+          hitOffsetSec: e.hitOffsetSec,
+          delay,
+          pressAt: delay === 0 ? 'СТАРТ' : formatTimer(duration - delay)
+        };
+      });
+
+      // Присваиваем номер очередности запуска (1-й старт, 2-й старт и т.д.)
+      const byLaunch = [...calculated].sort((a, b) => (a.delay - b.delay) || (a.hitOrder - b.hitOrder));
+      byLaunch.forEach((item, idx) => {
+        item.launchOrder = idx + 1;
+      });
+
+      // Итоговая сортировка строк таблицы: по порядку удара или по хронологии запуска
+      if (resultsSortMode === 'launch') {
+        return byLaunch;
+      }
+      return calculated.sort((a, b) => a.hitOrder - b.hitOrder);
+    }
+
+    function formatAreaText(areaObj, rows) {
+      const mins = Math.round((castleState.duration || 300) / 60);
+      const step = castleState.step || 0;
+      const stepText = step > 0 ? `, каскад +${step}с` : ', синхронно';
+      const lines = [`${areaObj.icon} ${areaObj.label} (${mins} мин${stepText}):`];
+
+      const starters = rows.filter(r => r.delay === 0).map(r => r.nick);
+      if (starters.length > 0 && rows[0] && rows[0].delay !== 0) {
+        lines.push(`⏱️ Таймер ${formatTimer(castleState.duration || 300)} от: ${starters.join(', ')}`);
+      }
+
+      rows.forEach(r => {
+        const hitPrefix = step > 0 ? `Удар #${r.hitOrder} (+${r.hitOffsetSec}с)` : `#${r.hitOrder}`;
+        if (r.delay === 0) {
+          lines.push(`${hitPrefix}: ${r.nick} — СТАРТ (ход ${r.travel}с)`);
+        } else {
+          lines.push(`${hitPrefix}: ${r.nick} — жми на ${r.pressAt} (+${r.delay}с, ход ${r.travel}с)`);
+        }
+      });
+      return lines.join('\n');
+    }
+
+    function renderAreaResults() {
+      const container = document.getElementById('areasResultsContainer');
+      if (!container || !castleState) return;
+      const step = castleState.step || 0;
+
+      container.innerHTML = AREAS.map(area => {
+        const rows = buildAreaCalc(area.key);
+        const isLive = !!(castleState.areaEnabled && castleState.areaEnabled[area.key]);
+        const starters = rows.filter(r => r.delay === 0).map(r => r.nick);
+
+        const cardLiveCls = isLive ? `area-card-enabled ${area.borderLive}` : area.color;
+        const cardInlineStyle = isLive ? `style="--area-glow:${area.glow}; --area-inner:${area.inner};"` : '';
+
+        const starterHintHtml = (rows.length > 1 && starters.length > 0 && rows[0].delay !== 0)
+          ? `<div class="text-[11px] font-mono bg-emerald-950/50 border border-emerald-500/35 text-emerald-200 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2">
+               <span>⏱️ Первым жмёт <b>СТАРТ</b>: <b class="text-emerald-300">${escapeHtml(starters.join(', '))}</b></span>
+               <span class="text-[10px] text-slate-400">ориентир таймера</span>
+             </div>`
+          : '';
+
+        const bodyHtml = rows.length === 0
+          ? `<div class="text-xs text-slate-500 py-4 text-center">Включите рейдеров на вкладке «${area.short}» и введите время хода (в секундах)</div>`
+          : `${starterHintHtml}
+             <table class="w-full text-left text-xs font-mono">
+              <thead class="text-[10px] text-slate-400 border-b border-slate-800">
+                <tr>
+                  <th class="py-1.5">Удар</th>
+                  <th class="py-1.5">Лидер</th>
+                  <th class="py-1.5 text-center">Ход</th>
+                  <th class="py-1.5 text-center">+сек</th>
+                  <th class="py-1.5 text-right">Жми на таймере</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/60">
+                ${rows.map(r => `
+                  <tr>
+                    <td class="py-2 whitespace-nowrap">
+                      <span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300 font-extrabold text-[10px]">#${r.hitOrder}</span>
+                      ${step > 0 ? `<span class="text-[10px] text-slate-400 ml-1">+${r.hitOffsetSec}с</span>` : ''}
+                    </td>
+                    <td class="py-2 font-bold text-white">${escapeHtml(r.nick)}</td>
+                    <td class="py-2 text-center text-emerald-300 font-bold">${r.travel}с</td>
+                    <td class="py-2 text-center text-amber-300">${r.delay === 0 ? '0с' : '+' + r.delay + 'с'}</td>
+                    <td class="py-2 text-right whitespace-nowrap">
+                      <span class="font-extrabold ${r.delay === 0 ? 'text-emerald-400' : 'text-sky-300'}">${r.pressAt}</span>
+                      <span class="text-[9px] text-slate-500 ml-1">(${r.launchOrder}-й)</span>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>`;
+
+        const liveToggleBtn = isLive
+          ? `<button type="button" onclick="toggleAreaEnabled('${area.key}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400 text-[10px] font-extrabold text-emerald-200 flex items-center gap-1.5 transition">
+               <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span><span>АКТИВНА</span>
+             </button>`
+          : `<button type="button" onclick="toggleAreaEnabled('${area.key}')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[10px] font-bold text-slate-400 hover:text-white flex items-center gap-1 transition">
+               <i class="fa-solid fa-power-off text-[9px]"></i><span>Выкл</span>
+             </button>`;
+
+        return `
+          <div class="glass-card rounded-3xl p-4 border ${cardLiveCls} space-y-3 transition" ${cardInlineStyle}>
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800">
+              <div class="flex items-center gap-2 cursor-pointer" onclick="setActiveAreaTab('${area.key}')" title="Перейти к настройке рейдеров для «${area.short}»">
+                <h3 class="text-sm font-extrabold">${area.icon} ${area.label}</h3>
+              </div>
+              <div class="flex items-center gap-1.5">
+                ${liveToggleBtn}
+                ${rows.length > 0 ? `<button type="button" onclick="copySingleArea('${area.key}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-sky-600 text-[11px] font-bold text-white transition"><i class="fa-solid fa-copy mr-1"></i>Копировать</button>` : ''}
+              </div>
+            </div>
+            ${bodyHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function copySingleArea(areaKey) {
+      const area = AREAS.find(a => a.key === areaKey);
+      const rows = buildAreaCalc(areaKey);
+      if (!rows.length) return;
+      copyText(formatAreaText(area, rows), `Тайминг (${area.label}) скопирован!`);
+    }
+
+    function copyAllCastleOrders() {
+      const scopeTitle = currentAllianceScope === 'ALL' ? 'ВСЕ АЛЬЯНСЫ' : currentAllianceScope.toUpperCase();
+      const parts = [`🛡️ АЛЬЯНС «${HQ.name}» (${scopeTitle}) — БИТВА ЗА ЗАМОК`];
+      if (castleState.allies) parts.push(`🤝 СОЮЗНИКИ (НЕ НАПАДАЕМ): ${castleState.allies}`);
+      if (castleState.enemies) parts.push(`🎯 ПРОТИВНИКИ: ${castleState.enemies}`);
+      parts.push('----------------------------------------');
+
+      const enabledAreas = AREAS.filter(a => castleState.areaEnabled && castleState.areaEnabled[a.key]);
+      const targetAreas = enabledAreas.length > 0 ? enabledAreas : AREAS;
+
+      let hasAny = false;
+      const includedNames = [];
+      targetAreas.forEach(a => {
+        const rows = buildAreaCalc(a.key);
+        if (rows.length > 0) {
+          hasAny = true;
+          includedNames.push(a.short);
+          parts.push(formatAreaText(a, rows));
+          parts.push('');
+        }
+      });
+
+      if (!hasAny) {
+        return alert(enabledAreas.length > 0
+          ? 'В активных областях не заполнены рейдеры и время хода!'
+          : 'Сначала выберите лидеров и введите время хода хотя бы для одной области!');
+      }
+
+      const msg = enabledAreas.length > 0
+        ? `Приказ по активным областям (${includedNames.join(', ')}) скопирован!`
+        : 'Общий приказ по Замку скопирован!';
+      copyText(parts.join('\n').trim(), msg);
+    }
+
+    // ==================== ПУЛ СООТНОШЕНИЙ (1–8, СТРОГО 100%) И ПРЕСЕТЫ СБОРОВ ====================
+    function renderRatioPool() {
+      const panel = document.getElementById('ratioPoolPanel');
+      if (!panel || !castleState) return;
+
+      const ratios = normalizeSavedRatiosList(castleState.savedRatios);
+      castleState.savedRatios = ratios;
+      const canDelete = ratios.length > MIN_SAVED_RATIOS;
+      const canAddMore = ratios.length < MAX_SAVED_RATIOS;
+
+      const chipsHtml = ratios.map((rt, rIdx) => `
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-950/90 border border-emerald-500/40 text-xs font-mono font-bold text-emerald-200">
+          <span>${escapeHtml(rt)}</span>
+          ${canDelete
+            ? `<button type="button" onclick="removeSavedRatio(${rIdx})" title="Удалить преднастройку ${escapeHtml(rt)}"
+                 class="text-slate-400 hover:text-rose-400 transition leading-none pl-0.5">
+                 <i class="fa-solid fa-xmark text-[11px]"></i>
+               </button>`
+            : `<span class="text-[9px] text-slate-500" title="Должна остаться минимум 1 преднастройка">•</span>`
+          }
+        </div>
+      `).join('');
+
+      const addFormHtml = canAddMore
+        ? `<div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800/80 text-xs">
+             <span class="text-[11px] font-semibold text-slate-300">Новая преднастройка (сумма = 100%):</span>
+             <div class="flex items-center gap-1 font-mono">
+               <input id="newRatioInf" type="number" min="0" max="100" step="1" placeholder="Пех" oninput="updateNewRatioPreview()"
+                 class="w-16 bg-slate-950 border border-slate-700 focus:border-emerald-400 rounded-lg px-2 py-1 text-center text-xs text-white focus:outline-none" />
+               <span class="text-slate-500 font-bold">/</span>
+               <input id="newRatioLan" type="number" min="0" max="100" step="1" placeholder="Коп" oninput="updateNewRatioPreview()"
+                 class="w-16 bg-slate-950 border border-slate-700 focus:border-emerald-400 rounded-lg px-2 py-1 text-center text-xs text-white focus:outline-none" />
+               <span class="text-slate-500 font-bold">/</span>
+               <input id="newRatioMrk" type="number" min="0" max="100" step="1" placeholder="Стр" oninput="updateNewRatioPreview()"
+                 class="w-16 bg-slate-950 border border-slate-700 focus:border-emerald-400 rounded-lg px-2 py-1 text-center text-xs text-white focus:outline-none" />
+             </div>
+             <span id="newRatioSumBadge" class="px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 font-mono text-[11px] text-slate-400">Сумма: 0%</span>
+             <button id="addRatioBtn" type="button" onclick="addSavedRatio()" disabled
+               class="px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-35 disabled:cursor-not-allowed text-xs font-bold text-white transition flex items-center gap-1">
+               <i class="fa-solid fa-plus"></i><span>Добавить</span>
+             </button>
+           </div>`
+        : `<div class="pt-1.5 border-t border-slate-800/80 text-[11px] font-mono text-amber-300">
+             Достигнут максимум преднастроек (${MAX_SAVED_RATIOS} из ${MAX_SAVED_RATIOS}). Удалите лишнюю, чтобы добавить новую.
+           </div>`;
+
+      panel.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold text-emerald-300 flex items-center gap-2">
+            <i class="fa-solid fa-shield-halved"></i>
+            <span>Преднастройки соотношений войск (Пех / Коп / Стр)</span>
+          </div>
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
+            ${ratios.length} / ${MAX_SAVED_RATIOS}
+          </span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">${chipsHtml}</div>
+        ${addFormHtml}
+      `;
+    }
+
+    function readNewRatioValues() {
+      const infRaw = (document.getElementById('newRatioInf')?.value || '').trim();
+      const lanRaw = (document.getElementById('newRatioLan')?.value || '').trim();
+      const mrkRaw = (document.getElementById('newRatioMrk')?.value || '').trim();
+      const allFilled = /^\d+$/.test(infRaw) && /^\d+$/.test(lanRaw) && /^\d+$/.test(mrkRaw);
+      const inf = /^\d+$/.test(infRaw) ? Number(infRaw) : 0;
+      const lan = /^\d+$/.test(lanRaw) ? Number(lanRaw) : 0;
+      const mrk = /^\d+$/.test(mrkRaw) ? Number(mrkRaw) : 0;
+      const inRange = inf >= 0 && inf <= 100 && lan >= 0 && lan <= 100 && mrk >= 0 && mrk <= 100;
+      const sum = inf + lan + mrk;
+      const isValid = allFilled && inRange && sum === 100;
+      return { inf, lan, mrk, sum, allFilled, inRange, isValid };
+    }
+
+    function updateNewRatioPreview() {
+      const badge = document.getElementById('newRatioSumBadge');
+      const btn = document.getElementById('addRatioBtn');
+      if (!badge || !btn) return;
+
+      const v = readNewRatioValues();
+      if (!v.allFilled && v.sum === 0) {
+        badge.textContent = 'Сумма: 0%';
+        badge.className = 'px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 font-mono text-[11px] text-slate-400';
+        btn.disabled = true;
+        return;
+      }
+
+      if (v.isValid) {
+        badge.textContent = '✓ 100%';
+        badge.className = 'px-2 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/60 font-mono text-[11px] font-bold text-emerald-300';
+        btn.disabled = false;
+      } else {
+        const diff = 100 - v.sum;
+        const hint = !v.inRange
+          ? 'значения 0–100'
+          : (diff > 0 ? `не хватает ${diff}%` : `лишние ${Math.abs(diff)}%`);
+        badge.textContent = `Сумма: ${v.sum}% (${hint})`;
+        badge.className = 'px-2 py-1 rounded-lg bg-rose-950/70 border border-rose-500/50 font-mono text-[11px] font-bold text-rose-300';
+        btn.disabled = true;
+      }
+    }
+
+    function addSavedRatio() {
+      if (castleState.savedRatios.length >= MAX_SAVED_RATIOS) {
+        return showToast(`Максимум ${MAX_SAVED_RATIOS} преднастроек соотношений`);
+      }
+      const v = readNewRatioValues();
+      if (!v.isValid) {
+        return showToast('Сумма Пех + Коп + Стр должна быть ровно 100%!');
+      }
+      const ratioStr = `${v.inf}/${v.lan}/${v.mrk}`;
+      if (castleState.savedRatios.includes(ratioStr)) {
+        return showToast(`Преднастройка ${ratioStr} уже существует`);
+      }
+      castleState.savedRatios.push(ratioStr);
+      saveCastleStateOnly();
+      renderPresets();
+      showToast(`Добавлено соотношение ${ratioStr}`);
+    }
+
+    function removeSavedRatio(ratioIdx) {
+      if (castleState.savedRatios.length <= MIN_SAVED_RATIOS) {
+        return showToast('Должна остаться минимум 1 преднастройка');
+      }
+      const [removed] = castleState.savedRatios.splice(ratioIdx, 1);
+      const fallback = castleState.savedRatios[0];
+      (castleState.presets || []).forEach(pr => {
+        if (pr.ratio === removed) pr.ratio = fallback;
+      });
+      saveCastleStateOnly();
+      renderPresets();
+      showToast(`Преднастройка ${removed} удалена`);
+    }
+
+    function buildHeroOptionsHtml(selectedHero = '', excludeHeroes = []) {
+      const maxGen = detectCurrentServerGen();
+      const excluded = new Set(excludeHeroes.filter(h => h !== selectedHero));
+      let markedSelected = false;
+      let html = '';
+
+      CASTLE_HERO_GROUPS.forEach(group => {
+        if (group.gen && group.gen > maxGen) return;
+
+        const visibleHeroes = group.isPopular
+          ? group.heroes.filter(hName => (HERO_NAME_TO_GEN[hName] || 1) <= maxGen)
+          : group.heroes;
+
+        if (visibleHeroes.length === 0) return;
+
+        const opts = visibleHeroes.map(hName => {
+          const isSel = !markedSelected && selectedHero && hName === selectedHero;
+          if (isSel) markedSelected = true;
+          const isDisabled = !isSel && excluded.has(hName);
+          return `<option value="${escapeHtml(hName)}" ${isSel ? 'selected' : ''} ${isDisabled ? 'disabled' : ''}>${escapeHtml(hName)}${isDisabled ? ' (уже добавлен)' : ''}</option>`;
+        }).join('');
+        html += `<optgroup label="${escapeHtml(group.label)}">${opts}</optgroup>`;
+      });
+
+      if (selectedHero && !markedSelected) {
+        html = `<option value="${escapeHtml(selectedHero)}" selected>${escapeHtml(selectedHero)}</option>` + html;
+      }
+      return html;
+    }
+
+    function addPreset() {
+      if (!Array.isArray(castleState.presets)) castleState.presets = [];
+      const defaultRatio = (castleState.savedRatios && castleState.savedRatios[0]) || DEFAULT_RATIOS[0];
+      castleState.presets.push({
+        id: 'pr_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+        title: `Настройка #${castleState.presets.length + 1}`,
+        raider: '',
+        heroes: ['Джесси', 'Джассер', 'Со Юн'],
+        ratio: defaultRatio,
+        note: ''
+      });
+      saveCastleStateOnly();
+      renderPresets();
+    }
+
+    function removePreset(idx) {
+      castleState.presets.splice(idx, 1);
+      saveCastleStateOnly();
+      renderPresets();
+    }
+
+    function updatePresetField(idx, field, val) {
+      if (!castleState.presets[idx]) return;
+      castleState.presets[idx][field] = val;
+      saveCastleStateOnly();
+    }
+
+    function selectPresetRatio(idx, ratioVal) {
+      if (!castleState.presets[idx]) return;
+      if (!castleState.savedRatios.includes(ratioVal)) return;
+      castleState.presets[idx].ratio = ratioVal;
+      saveCastleStateOnly();
+      renderPresets();
+    }
+
+    function addPresetHero(presetIdx, heroName) {
+      const pr = castleState.presets[presetIdx];
+      if (!pr || !heroName) return;
+      if (!Array.isArray(pr.heroes)) pr.heroes = [];
+      if (pr.heroes.length >= MAX_PRESET_HEROES) {
+        return showToast(`Максимум ${MAX_PRESET_HEROES} героев в настройке`);
+      }
+      if (pr.heroes.includes(heroName)) {
+        return showToast(`${heroName} уже добавлен`);
+      }
+      pr.heroes.push(heroName);
+      saveCastleStateOnly();
+      renderPresets();
+    }
+
+    function replacePresetHero(presetIdx, heroIdx, newHeroName) {
+      const pr = castleState.presets[presetIdx];
+      if (!pr || !Array.isArray(pr.heroes) || !newHeroName) return;
+      if (pr.heroes.some((h, i) => i !== heroIdx && h === newHeroName)) {
+        showToast(`${newHeroName} уже есть в этой настройке`);
+        renderPresets();
+        return;
+      }
+      pr.heroes[heroIdx] = newHeroName;
+      saveCastleStateOnly();
+      renderPresets();
+    }
+
+    function removePresetHero(presetIdx, heroIdx) {
+      const pr = castleState.presets[presetIdx];
+      if (!pr || !Array.isArray(pr.heroes)) return;
+      pr.heroes.splice(heroIdx, 1);
+      saveCastleStateOnly();
+      renderPresets();
+    }
+
+    function formatPresetText(pr) {
+      const heroesList = Array.isArray(pr.heroes) ? pr.heroes.filter(Boolean) : [];
+      const lines = [`⚔️ ${pr.title || 'Настройка сбора'}`];
+      if (pr.raider) lines.push(`• Рейдер: ${pr.raider}`);
+      if (heroesList.length > 0) lines.push(`• Герои (1-й слот): ${heroesList.join(' / ')}`);
+      if (pr.ratio) lines.push(`• Соотношение (Пех/Коп/Стр): ${pr.ratio}`);
+      if (pr.note) lines.push(`• Примечание: ${pr.note}`);
+      return lines.join('\n');
+    }
+
+    function copySinglePreset(idx) {
+      const pr = castleState.presets[idx];
+      if (!pr) return;
+      copyText(formatPresetText(pr), `Настройка «${pr.title || 'Сбор'}» скопирована!`);
+    }
+
+    function copyAllPresets() {
+      if (!castleState.presets || castleState.presets.length === 0) {
+        return showToast('Список настроек пуст');
+      }
+      const txt = castleState.presets.map(formatPresetText).join('\n\n');
+      copyText(txt, 'Все настройки сборов скопированы!');
+    }
+
+    function renderPresets() {
+      renderRatioPool();
+
+      const container = document.getElementById('presetsContainer');
+      if (!container || !castleState) return;
+
+      const ratios = castleState.savedRatios || DEFAULT_RATIOS;
+      const presets = castleState.presets || [];
+      if (presets.length === 0) {
+        container.innerHTML = `<div class="md:col-span-2 py-6 text-center text-xs text-slate-500 border border-dashed border-slate-800 rounded-2xl">Настроек пока нет — нажмите «+ Добавить настройку»</div>`;
+        return;
+      }
+
+      const raiderNicks = Array.from(new Set(castleState.raiders.map(r => r.nick).filter(Boolean)));
+      const datalistId = 'castleRaidersDatalist';
+      let datalistEl = document.getElementById(datalistId);
+      if (!datalistEl) {
+        datalistEl = document.createElement('datalist');
+        datalistEl.id = datalistId;
+        document.body.appendChild(datalistEl);
+      }
+      datalistEl.innerHTML = raiderNicks.map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
+
+      container.innerHTML = presets.map((pr, idx) => {
+        const activeRatio = ratios.includes(pr.ratio) ? pr.ratio : ratios[0];
+        if (pr.ratio !== activeRatio) pr.ratio = activeRatio;
+        const heroes = Array.isArray(pr.heroes) ? pr.heroes : [];
+
+        const ratioBtnsHtml = ratios.map(rt => {
+          const isSel = rt === activeRatio;
+          return `
+            <button type="button" onclick="selectPresetRatio(${idx}, '${escapeHtml(rt)}')"
+              class="px-2.5 py-1 rounded-lg border text-[11px] font-mono transition ${
+                isSel
+                  ? 'bg-emerald-400 border-emerald-300 text-slate-950 font-extrabold shadow-md shadow-emerald-500/25'
+                  : 'bg-slate-950/90 hover:bg-slate-800 border-slate-700 text-slate-300 hover:text-white font-semibold'
+              }">${escapeHtml(rt)}</button>
+          `;
+        }).join('');
+
+        const savedHeroesHtml = heroes.length === 0
+          ? `<div class="text-[11px] text-slate-500 italic py-1">Герои пока не выбраны</div>`
+          : `<div class="flex flex-wrap gap-1.5">
+              ${heroes.map((hName, hIdx) => `
+                <div class="inline-flex items-center gap-1 bg-slate-950/90 border border-sky-500/40 rounded-xl pl-2 pr-1 py-1">
+                  <span class="text-[10px] font-mono text-sky-400 font-bold">${hIdx + 1}.</span>
+                  <select onchange="replacePresetHero(${idx}, ${hIdx}, this.value)"
+                    title="Заменить героя"
+                    class="bg-transparent text-xs font-bold text-white focus:outline-none cursor-pointer pr-1">
+                    ${buildHeroOptionsHtml(hName, heroes)}
+                  </select>
+                  <button type="button" onclick="removePresetHero(${idx}, ${hIdx})" title="Удалить героя"
+                    class="w-5 h-5 rounded-lg hover:bg-rose-950/80 text-slate-400 hover:text-rose-400 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark text-[10px]"></i>
+                  </button>
+                </div>
+              `).join('')}
+            </div>`;
+
+        const addHeroDropdownHtml = heroes.length < MAX_PRESET_HEROES
+          ? `<select onchange="if(this.value){ addPresetHero(${idx}, this.value); this.value=''; }"
+               class="w-full bg-slate-950/90 border border-dashed border-sky-500/45 hover:border-sky-400 rounded-xl px-2.5 py-1.5 text-xs text-sky-200 focus:outline-none cursor-pointer">
+               <option value="">+ Добавить героя из списка (${heroes.length}/${MAX_PRESET_HEROES})...</option>
+               ${buildHeroOptionsHtml('', heroes)}
+             </select>`
+          : `<div class="text-[10px] font-mono text-emerald-300/90">Выбрано максимум героев (${MAX_PRESET_HEROES}/${MAX_PRESET_HEROES}) — замените или удалите любого выше</div>`;
+
+        return `
+          <div class="raider-card rounded-2xl p-4 border border-slate-700/80 space-y-3 text-xs">
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-700/70">
+              <input type="text" value="${escapeHtml(pr.title || '')}" placeholder="Название (напр. Штурм Замка)"
+                oninput="updatePresetField(${idx}, 'title', this.value)"
+                class="flex-1 bg-transparent text-sm font-extrabold text-white placeholder-slate-400 focus:outline-none focus:text-sky-200" />
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="copySinglePreset(${idx})" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-[11px] font-bold text-white transition flex items-center gap-1">
+                  <i class="fa-solid fa-copy"></i><span>В чат</span>
+                </button>
+                <button type="button" onclick="removePreset(${idx})" class="p-1.5 rounded-lg bg-slate-900/90 hover:bg-rose-950 text-slate-400 hover:text-rose-400" title="Удалить настройку">
+                  <i class="fa-solid fa-trash text-[11px]"></i>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-mono text-amber-300 uppercase mb-1">👑 Рейдер (Лидер)</label>
+              <input type="text" list="${datalistId}" value="${escapeHtml(pr.raider || '')}" placeholder="Ник рейдера или «Все лидеры»"
+                oninput="updatePresetField(${idx}, 'raider', this.value)"
+                class="w-full bg-slate-950/90 border border-slate-700 focus:border-amber-400 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none" />
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <label class="text-[10px] font-mono text-emerald-300 uppercase">🛡️ Соотношение войск</label>
+                <span class="font-mono text-[11px] font-extrabold text-emerald-300">${escapeHtml(activeRatio)} (100%)</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">${ratioBtnsHtml}</div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="text-[10px] font-mono text-sky-300 uppercase">🦸 Герой (1-й слот / Присоединяющиеся)</label>
+                <span class="text-[10px] font-mono text-slate-400">${heroes.length} / ${MAX_PRESET_HEROES}</span>
+              </div>
+              ${savedHeroesHtml}
+              ${addHeroDropdownHtml}
+            </div>
+
+            <div>
+              <input type="text" value="${escapeHtml(pr.note || '')}" placeholder="Короткое примечание (необязательно)..."
+                oninput="updatePresetField(${idx}, 'note', this.value)"
+                class="w-full bg-slate-950/70 border border-slate-800 focus:border-slate-600 rounded-xl px-2.5 py-1.5 text-[11px] text-slate-200 placeholder-slate-500 focus:outline-none" />
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== ОТКРЫВАЮЩИЙСЯ БЛОК ЗАМЕТОК ====================
+    function toggleNotesBlock() {
+      castleState.notesOpen = !castleState.notesOpen;
+      saveCastleStateOnly();
+      renderNotesUI();
+    }
+
+    function updateNotesText(val) {
+      castleState.notes = val;
+      saveCastleStateOnly();
+      updateNotesMeta();
+    }
+
+    function updateNotesMeta() {
+      const txt = String(castleState.notes || '');
+      const badge = document.getElementById('notesStatusBadge');
+      const count = document.getElementById('notesCharCount');
+      if (badge) badge.classList.toggle('hidden', txt.trim().length === 0);
+      if (count) count.textContent = `${txt.length} симв.`;
+    }
+
+    function renderNotesUI() {
+      const body = document.getElementById('notesBody');
+      const chev = document.getElementById('notesChevron');
+      const ta = document.getElementById('castleNotesInput');
+      if (ta) ta.value = castleState.notes || '';
+      if (body) body.classList.toggle('hidden', !castleState.notesOpen);
+      if (chev) chev.style.transform = castleState.notesOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+      updateNotesMeta();
+    }
+
+    function copyNotesText() {
+      const txt = String(castleState.notes || '').trim();
+      if (!txt) return showToast('Заметки пустые');
+      copyText(txt, 'Заметки скопированы!');
+    }
+
+    function clearNotesText() {
+      if (!castleState.notes) return;
+      if (!confirm('Очистить текст заметок?')) return;
+      castleState.notes = '';
+      saveCastleStateOnly();
+      renderNotesUI();
+      showToast('Заметки очищены');
+    }
+
+    // ==================== УВЕДОМЛЕНИЯ И ЗАПУСК ====================
+    function showToast(msg) {
+      const el = document.getElementById('toastBanner');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      setTimeout(() => el.classList.add('opacity-0'), 2500);
+    }
+
+    function copyText(txt, toastMsg) {
+      navigator.clipboard.writeText(txt);
+      showToast(toastMsg);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      // Предварительная загрузка до ответа RaidCore
+      let initialScope = 'Основа';
+      try {
+        const cached = JSON.parse(HQ.session.getItem('harmony_session_cache') || 'null');
+        if (cached && cached.user) {
+          initialScope = cached.user.isOwner ? 'Основа' : (cached.user.alliance || 'Основа');
+        }
+      } catch (e) {}
+
+
+
+      RaidCore.init('events/castle.html', (core) => {
+        if (!core.user.isOwner) {
+          document.getElementById('cFilterAll').classList.add('hidden');
+          const myAll = core.user.alliance || 'Основа';
+          document.getElementById(myAll === 'Основа' ? 'cFilterAcad' : 'cFilterMain').classList.add('hidden');
+          setCastleAlliance(myAll);
+        } else {
+          setCastleAlliance(core.activeAlliance || 'Основа');
+        }
+      });
+    });
+  </script>
+</body>
+</html>
