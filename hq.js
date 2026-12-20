@@ -1,4 +1,4 @@
-// Общий клиент. Коды игроков передаются в теле запроса. В ссылке только код штаба.
+// Alliance HQ 2.1.1 • Общий клиент. Коды игроков передаются в теле запроса. В ссылке только код штаба.
 const HQ=(()=>{
   const by=id=>document.getElementById(id);
   const fields={ice:'#8dd9ff',amber:'#ffc57f',mint:'#87e9d2',violet:'#d4b8ff'};
@@ -30,11 +30,83 @@ const HQ=(()=>{
       },
       removeItem(k){
         if(k==='harmony_session_cache'){latest=null;return}
+        if(k==='harmony_passcode'&&slug)forgetLayout();
         if(slug)db.removeItem(key(k))
       }
     }
   }
   const session=storage(window.sessionStorage),local=storage(window.localStorage);
+  // Оформление меню в текущей вкладке. Для доступа всегда нужен ответ сервера.
+  const layoutKey=()=>namespace()+'menuLayout';
+  function forgetLayout(){
+    try{window.sessionStorage.removeItem(layoutKey())}catch(_){}
+  }
+  function rememberLayout(p){
+    try{
+      window.sessionStorage.setItem(layoutKey(),JSON.stringify({
+        name:p.name,badge:p.badge,tone:p.tone,wide:!!user?.isOfficer
+      }));
+    }catch(_){}
+  }
+  const screen=location.pathname.split('/').pop().split('.')[0]||'index';
+  const standard=['index','roster','raids','guides','calculators'].includes(screen);
+  const html=document.documentElement;
+  let starting=false;
+  try{
+    starting=!!(slug&&(session.getItem('harmony_passcode')||local.getItem('harmony_passcode')));
+  }catch(_){}
+  if(starting&&standard){
+    const css=document.createElement('style');
+    css.textContent=`
+    html[data-hq-start] #authScreen,html[data-hq-start] #floatingSaveToast,
+    html[data-hq-start] header:not(.hqHeader),html[data-hq-start] .hqHeader #userRoleBadge,
+    html[data-hq-start] #portalApp>main,html[data-hq-start="roster"] body>main,
+    html[data-hq-start="raids"] body>main{display:none!important}
+    html[data-hq-start] #portalApp.hidden{display:flex!important}
+    html[data-hq-start] .hqSync{visibility:hidden}
+    #hqWait{font:500 14px/1.5 system-ui;color:#bcd3ec;margin:0 auto;width:min(92%,1060px);padding:32px 0}
+    #hqWait div{display:flex;align-items:center;gap:12px}
+    #hqWait div::before{content:'';border:2px solid #293d57;border-top-color:var(--hq,#8dd9ff);border-radius:50%;width:18px;height:18px;animation:hqTurn .8s linear infinite}
+    #hqWait i{display:block;height:14px;background:#142134;margin:18px 0;border-radius:6px;max-width:100%}
+    #hqWait i:first-of-type{height:56px;margin-top:24px;background:linear-gradient(110deg,#101d30,#192b40)}
+    #hqWait i:last-child{width:63%}
+    @keyframes hqTurn{to{transform:rotate(360deg)}}
+    @media(prefers-reduced-motion:reduce){#hqWait div::before{animation:none}}
+    `;
+    document.head.append(css);html.dataset.hqStart=screen;
+  }
+  function showLayout(){
+    if(!starting)return;
+    let hint;
+    try{hint=JSON.parse(window.sessionStorage.getItem(layoutKey()))}catch(_){}
+    if(hint&&typeof hint.name==='string'){
+      html.style.setProperty('--hq',fields[hint.tone]||fields.ice);
+      refreshNav?.(hint,null,slug,hint.wide===true);
+    }
+    const header=document.querySelector('header.hqHeader');
+    if(!header)return;
+    if(by('headerUserNick'))by('headerUserNick').textContent='Обновление…';
+    if(by('syncIcon'))by('syncIcon').closest('button').disabled=true;
+    const label={index:'Загружаем карточку',roster:'Загружаем состав',raids:'Загружаем рейды'}[screen];
+    if(!label)return;
+    const wait=document.createElement('section');
+    wait.id='hqWait';wait.setAttribute('role','status');
+    const text=document.createElement('div');text.textContent=label+'…';
+    wait.append(text);
+    for(let i=0;i<3;i++)wait.append(document.createElement('i'));
+    header.after(wait);
+  }
+  function finishStart(){
+    if(!starting)return;
+    starting=false;
+    // Дать странице применить ответ и обновить статус до следующей отрисовки.
+    setTimeout(()=>{
+      by('hqWait')?.remove();
+      if(by('syncIcon'))by('syncIcon').closest('button').disabled=false;
+      if(by('floatingSaveToast')&&typeof hideFloatingSaveToast==='function')hideFloatingSaveToast();
+      delete html.dataset.hqStart;
+    },0);
+  }
   function link(path){
     if(!slug)return path;
     const dest=new URL(path,location.href);dest.searchParams.set('hq',slug);
@@ -68,17 +140,41 @@ const HQ=(()=>{
       by('hqInvite').value=link('index.html');
     }
     refreshNav?.(p,user,slug);
+    rememberLayout(p);
     if(!p.ai&&by('hqAdvice'))by('hqAdvice').hidden=false;
   }
   async function request(_,options){
-    const body=JSON.parse(options.body),entry=['sync','login'].includes(body.action);
+    const body=JSON.parse(options.body);
+    const firstSync=starting&&standard&&body.action==='sync';
+    const controller=firstSync?new AbortController():null;
+    const timeout=controller?setTimeout(()=>controller.abort(),45000):null;
+    try{
+      const data=await send(body,controller?{...options,signal:controller.signal}:options);
+      if(firstSync&&!data.ok){
+        forgetLayout();
+        showError(data.error||'Войдите заново.');
+      }
+      return {ok:true,json:async()=>data};
+    }catch(error){
+      if(!firstSync)throw error;
+      const message='Не удалось обновить данные. Проверьте соединение и обновите страницу.';
+      showError(message);
+      return {ok:true,json:async()=>({ok:false,error:message})};
+    }finally{
+      if(firstSync){
+        clearTimeout(timeout);
+        finishStart();
+      }
+    }
+  }
+  async function send(body,options){
+    const entry=['sync','login'].includes(body.action);
     const target=body.action==='login'?by('hqSlug').value.trim().toLowerCase():slug;
-    const reply=obj=>({ok:true,json:async()=>obj});
-    if(!valid(target))return reply({ok:false,error:'Введите код штаба, который выдал владелец.'});
-    if(!/^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]+\/exec$/.test(window.HQ_ENDPOINT||''))return reply({ok:false,error:'Сначала подключите новый реестр через файл настройки. Демо доступно без подключения.'});
-    if(!entry&&!user)return reply({ok:false,error:'Дождитесь завершения входа.'});
+    if(!valid(target))return ({ok:false,error:'Введите код штаба, который выдал владелец.'});
+    if(!/^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]+\/exec$/.test(window.HQ_ENDPOINT||''))return ({ok:false,error:'Сначала подключите новый реестр через файл настройки. Демо доступно без подключения.'});
+    if(!entry&&!user)return ({ok:false,error:'Дождитесь завершения входа.'});
     if(entry&&by('loginSubmitBtn')){
-      if(pending)return reply({ok:false,error:'Дождитесь ответа на предыдущий запрос.'});
+      if(pending)return ({ok:false,error:'Дождитесь ответа на предыдущий запрос.'});
       pending=true;by('loginSubmitBtn').disabled=true;by('loginSubmitBtn').textContent='Открываем штаб…';by('hqSlug').disabled=true;by('passcodeInput').disabled=true;
     }
     try{
@@ -86,6 +182,9 @@ const HQ=(()=>{
       const data=await response.json();
       if(entry&&data.ok){
         if(!data.user||data.hq?.slug!==target)throw new Error('Сервер не подтвердил код штаба.');
+        if(body.action==='sync'&&body.passcode!==(session.getItem('harmony_passcode')||local.getItem('harmony_passcode'))){
+          return {ok:false,error:'Вход изменился. Обновите страницу.'};
+        }
         slug=target;user=data.user;latest=null;
         if(body.action==='login'){
           local.removeItem('harmony_passcode');
@@ -94,14 +193,14 @@ const HQ=(()=>{
         session.setItem('harmony_passcode',body.passcode);
         links();setProfile(data.hq);
       }else if(entry&&!data.ok){
-        if(body.action==='sync')showError(data.error||'Войдите заново.');
+        if(body.action==='sync'){forgetLayout();showError(data.error||'Войдите заново.')}
         if(body.action==='sync'&&by('authScreen')===null)location.replace(link(location.pathname.includes('/events/')?'../index.html':'index.html'));
       }
       if(!data.ok&&data.code==='HQ_ACCESS'&&user){
-        user=null;latest=null;alert(data.error);
+        forgetLayout();user=null;latest=null;alert(data.error);
         location.replace(location.pathname.includes('/events/')?'../index.html':'index.html');
       }
-      return reply(data)
+      return data;
     }finally{
       if(entry&&by('loginSubmitBtn')){
         pending=false;by('loginSubmitBtn').disabled=false;by('loginSubmitBtn').textContent='Войти в штаб';by('hqSlug').disabled=false;by('passcodeInput').disabled=false
@@ -118,6 +217,7 @@ const HQ=(()=>{
       refreshNav=mountHQNavigation();
       if(profile)refreshNav?.(profile,user,slug);
     }
+    if(!profile)showLayout();
     const form=by('loginForm');
     if(form){
       const input=by('passcodeInput');
@@ -264,7 +364,12 @@ html:has(#hqMenu[open]){overflow:hidden}
   for(const [key,name,path] of sections){
     const a=Array.from(nav.querySelectorAll('a')).find(x=>x.dataset.hqPath===key+'.html'||x.getAttribute('href')===key+'.html')||el('a');
     if(!a.hasAttribute('href'))a.setAttribute('href',key+'.html');
-    if(key===current){title=name;a.setAttribute('aria-current','page')}
+    if(key===current){
+      title=name;a.setAttribute('aria-current','page');
+      a.addEventListener('click',event=>{
+        if(event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey)event.preventDefault()
+      });
+    }
     a.title=({roster:'Таблица альянса',map:'Карта альянса',raids:'Штаб рейдов'})[key]||name;
     a.dataset.section=key;
     const restricted=['roster','raids'].includes(key);
@@ -325,8 +430,8 @@ html:has(#hqMenu[open]){overflow:hidden}
     const b=focus.getBoundingClientRect();
     if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)focus.close()
   },true);
-  return (p,u,slug)=>{
-    keys.forEach(a=>a.classList.toggle('hidden',!u?.isOfficer));
+  return (p,u,slug,wide=false)=>{
+    keys.forEach(a=>a.classList.toggle('hidden',u?!u.isOfficer:!wide));
     const details=[p.realm?'Штат '+p.realm:'',slug].filter(Boolean).join(' · ');
     if(label){
       const motifs={
@@ -341,6 +446,7 @@ html:has(#hqMenu[open]){overflow:hidden}
       if(meta)by('hqCurrent').textContent=details;
     }
     heading.textContent=p.name;
+    if(!u){sub.textContent='Обновление…';return}
     sub.replaceChildren(el('div','',[u?.nick,u?.role,u?.alliance].filter(Boolean).join(' · ')),
       el('div','',[details,by('hqPlan')?.textContent].filter(Boolean).join(' · ')));
   }
