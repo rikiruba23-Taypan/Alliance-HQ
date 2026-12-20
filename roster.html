@@ -13,7 +13,47 @@
     .filter-pill.active { background: #0284c7; color: #ffffff; border-color: #38bdf8; }
     .log-tab-btn.active { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #060a12; font-weight: 800; border-color: #fbbf24; }
   </style>
-<link rel="stylesheet" href="portal.css"></head>
+<link rel="stylesheet" href="portal.css">
+<style>
+/* Alliance HQ 2.1.4 • приглашения */
+html:has(#hqInvites[open]){overflow:hidden}
+#hqInvites{width:min(490px,calc(100vw - 24px));max-width:none;max-height:94vh;max-height:94dvh;overscroll-behavior:contain;overflow:auto;padding:0;margin:auto;color:#f1f7ff;background:linear-gradient(150deg,#142b40 0,#0e1e33 40%,#0b192b);border:1px solid #33526a;border-radius:20px;box-shadow:0 22px 80px #010711ba;font:14px/1.48 system-ui,sans-serif;color-scheme:dark}
+#hqInvites::backdrop{background:#020915bf;backdrop-filter:blur(5px)}
+.ivWrap{padding:16px clamp(14px,4vw,25px) 21px;overflow-wrap:anywhere}
+.ivHead,.ivBrand,.ivRow{display:flex;align-items:center;gap:8px}
+.ivHead{justify-content:space-between}
+.ivBrand{letter-spacing:.14em;font-weight:750;color:var(--hq,#8dd9ff);font-size:11px}
+#hqInvites h2{font-size:clamp(20px,4.8vw,24px);letter-spacing:-.5px;line-height:1.25;font-weight:750;outline:none;margin-top:6px}
+#hqInvites p{font-size:13px;color:#b5c9dd;margin:7px 0 12px}
+#hqInvites button,#ivLaunch{font-size:14px;font-weight:600;line-height:1.3;min-height:44px;display:flex;justify-content:center;align-items:center;gap:7px;width:100%;padding:10px 8px;border:1px solid #35516e;background:#132a42;border-radius:11px;color:#d9eafa;margin-top:10px}
+#hqInvites button:hover,#ivLaunch:hover{border-color:var(--hq,#8dd9ff)}
+#hqInvites #ivClose{width:40px;min-height:40px;font-size:24px;font-weight:400;margin:0;padding:0}
+#hqInvites button.ivPrimary{background:#8ce9da;border-color:transparent;color:#042c30;font-weight:720;margin-top:16px}
+#hqInvites button.ivPrimary:hover{background:#a5f4e8}
+#ivLaunch{font-size:12px;min-height:38px;padding:9px;margin-top:9px;color:var(--hq,#8dd9ff)}
+#hqInvites button:disabled,#ivLaunch:disabled{opacity:.55;cursor:wait}
+#hqInvites :is(button,textarea,input,select,summary):focus-visible,#ivLaunch:focus-visible{outline:2px solid var(--hq,#8dd9ff);outline-offset:2px}
+#hqInvites label{font-size:13px;color:#c5dbed;display:block;margin-top:15px;font-weight:600}
+#hqInvites textarea,#hqInvites input,#hqInvites select,.ivBox{width:100%;border:1px solid #324e6b;background:#081526;color:#edf5ff;display:block;font:15px/1.5 system-ui,sans-serif;border-radius:12px;padding:12px;margin-top:6px;resize:vertical;overflow-wrap:anywhere}
+#hqInvites #ivMessage{font-size:14px;line-height:1.55;min-height:140px;white-space:pre-wrap;word-break:break-word}
+.ivRow{align-items:stretch;flex-wrap:wrap}
+#hqInvites .ivRow button{flex:1 1 130px;font-size:13px}
+#hqInvites #ivNext{background:transparent;border:0;color:var(--hq,#8dd9ff)}
+#ivFeedback,#ivError{font-size:13px;margin-top:12px;color:#91ead9}
+#ivFeedback:empty,#ivError:empty{display:none}
+#ivError,#ivFeedback.manual{color:#ffcd93}
+#hqInvites .ivPrivacy{color:#b8c9dd;margin-bottom:0}
+#ivProgress{width:100%;height:6px;accent-color:#79e3ce;margin:2px 0 12px;display:block}
+.ivBox strong{display:block;font-size:21px;margin:5px 0}
+.ivBox small{color:var(--hq,#8dd9ff);font-size:13px}
+#hqInvites .ivBox p{margin:0}
+#ivExcluded{margin-top:13px;color:#f3ce99;font-size:13px}
+#ivExcluded summary{cursor:pointer}
+#ivExcluded p,#ivStats{white-space:pre-line}
+#hqInvites [hidden]{display:none!important}
+@media(max-width:360px){#hqInvites .ivRow button{flex-basis:100%;margin-top:6px}.ivRow{gap:0}}
+
+</style></head>
 <body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 selection:bg-sky-500 selection:text-white">
 
   <!-- ==================== ШАПКА И ЕДИНОЕ МЕНЮ ==================== -->
@@ -128,6 +168,7 @@
             <i class="fa-solid fa-plus"></i><span>Создать карточку и выдать код</span>
           </button>
         </form>
+        <button type="button" id="ivLaunch">Добавить бойцов списком</button>
       </div>
 
       <!-- 2. Быстрая деактивация / изменение статуса игрока -->
@@ -459,22 +500,48 @@
     </div>
   </div>
 
-  <!-- ==================== МОДАЛЬНОЕ ОКНО ПОКАЗА ВЫДАННОГО КОДА ДОСТУПА ==================== -->
-  <div id="passcodeNoticeModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="glass-card max-w-md w-full rounded-3xl p-6 space-y-4 border border-emerald-500/50 text-center shadow-2xl">
-      <div class="w-12 h-12 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center mx-auto text-xl">
-        <i class="fa-solid fa-key"></i>
+  <dialog id="hqInvites" aria-labelledby="inviteTitle">
+    <div class="ivWrap">
+      <div class="ivHead"><span class="ivBrand"><svg width="18" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2 3 5v6q0 7 9 11 9-4 9-11V5ZM6 14l5-7 7 8M9 11l2.5 1 2.1-1.6"/></svg> ALLIANCE HQ</span>
+        <button type="button" id="ivClose" aria-label="Закрыть" title="Закрыть">×</button>
       </div>
-      <h3 id="passModalTitle" class="text-base font-extrabold text-white">Индивидуальный код доступа создан</h3>
-      <p class="text-xs text-slate-300">Скопируйте и отправьте этот код игроку в личные сообщения (в общей таблице коды скрыты для безопасности):</p>
-      <div id="passModalCodeBox" class="bg-slate-950 border border-emerald-500/40 rounded-2xl py-3 px-4 font-mono text-lg font-extrabold text-emerald-300 tracking-wider select-all">
-        FGT-XXXXX
-      </div>
-      <button type="button" onclick="copyGeneratedPasscode()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition">
-        Скопировать код и закрыть
-      </button>
+      <h2 id="inviteTitle" tabindex="-1"></h2>
+      <p id="ivMeta"></p>
+      <progress id="ivProgress" hidden aria-label="Обработано игроков"></progress>
+      <section id="ivInput" hidden>
+        <label for="ivNames">Ники новых бойцов</label>
+        <textarea id="ivNames" rows="6" placeholder="Северный ветер&#10;Астра&#10;Ледокол" spellcheck="false" autocomplete="off"></textarea>
+        <p>Один ник на строку. Можно вставить два столбца из таблицы — ник и игровой ID. Без заголовков и личных кодов.</p>
+        <label for="ivGroup">Подразделение для всего списка</label>
+        <select id="ivGroup"><option>Основа</option><option>Академия</option></select>
+        <button type="button" id="ivPrepare" class="ivPrimary">Проверить список</button>
+        <p>Проверка не создаёт карточки. Очередь хранится до закрытия окна.</p>
+      </section>
+      <section id="ivReady" hidden>
+        <div class="ivBox"><small id="ivPosition"></small><strong id="ivName"></strong><p id="ivIdentity"></p></div>
+        <button type="button" class="ivPrimary" id="ivCreate">Создать карточку и приглашение</button>
+        <div class="ivRow"><button type="button" id="ivSkip">Пропустить</button><button type="button" id="ivEdit">Изменить список</button></div>
+      </section>
+      <section id="ivResult" hidden>
+        <label for="ivMessage">Сообщение игроку</label>
+        <textarea id="ivMessage" rows="7" readonly spellcheck="false" autocomplete="off"></textarea>
+        <p class="ivPrivacy">Отправьте только этому игроку в личные сообщения.</p>
+        <button id="ivCopy" type="button" class="ivPrimary">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4q0-1-1-1H5q-2 0-2 2v9q0 1 1 1h1"/></svg>Скопировать приглашение
+        </button>
+        <div class="ivRow"><button id="ivShare" type="button" hidden>Поделиться…</button><button id="ivOnly" type="button">Только личный код</button></div>
+        <div id="ivManual" hidden><label for="ivSingle">Личный код для копирования</label><input type="text" id="ivSingle" readonly autocomplete="off" spellcheck="false"></div>
+        <div id="ivFeedback" role="status"></div>
+        <button type="button" id="ivNext"></button>
+      </section>
+      <section id="ivDone" hidden>
+        <div id="ivStats" class="ivBox"></div>
+        <button type="button" id="ivFinish" class="ivPrimary">Вернуться в состав</button>
+      </section>
+      <div id="ivError" role="alert"></div>
+      <details id="ivExcluded" hidden><summary></summary><p></p></details>
     </div>
-  </div>
+  </dialog>
 
   <div id="toastBanner" class="fixed bottom-5 right-5 z-50 bg-slate-900 border border-sky-500/50 text-sky-200 text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xl opacity-0 transition-opacity pointer-events-none">
     Успешно!
@@ -1091,38 +1158,8 @@
 
     async function handleAddMember(e) {
       e.preventDefault();
-      const code = getStoredPasscode();
-      const mNick = document.getElementById('newMemberNick').value.trim();
-      const mId = document.getElementById('newMemberId').value.trim();
-      const mAlliance = document.getElementById('newMemberAlliance').value;
-      const mRole = document.getElementById('newMemberRole').value;
-      if (!mNick) return;
-
-      const btn = document.getElementById('addMemberBtn');
-      btn.disabled = true;
-
-      try {
-        const res = await callHarmonyApi({
-          action: 'add_member',
-          passcode: code,
-          memberNick: mNick,
-          memberId: mId,
-          memberAlliance: mAlliance,
-          memberRole: mRole
-        });
-        if (res.ok) {
-          document.getElementById('newMemberNick').value = '';
-          document.getElementById('newMemberId').value = '';
-          if (res.generatedPass) {
-            showPassModal(`Боец ${mNick} добавлен!`, res.generatedPass);
-          }
-          await syncAllData(false);
-        } else {
-          alert(res.error || 'Ошибка добавления');
-        }
-      } finally {
-        btn.disabled = false;
-      }
+      const val=id=>document.getElementById(id).value.trim();
+      if(val('newMemberNick'))await invitations.create(val('newMemberNick'),val('newMemberId'),val('newMemberAlliance'),val('newMemberRole'));
     }
 
     function parseDropdownKey(val) {
@@ -1293,35 +1330,225 @@
       }
     }
 
-    async function regenPlayerPass(targetId, targetNick) {
-      if (!confirm(`Сгенерировать новый индивидуальный код для игрока ${targetNick || targetId}? Старый код перестанет работать.`)) return;
-      const code = getStoredPasscode();
-      const res = await callHarmonyApi({
-        action: 'regen_pass',
-        passcode: code,
-        targetId,
-        targetNick
-      });
-      if (res.ok && res.newPass) {
-        showPassModal(`Новый код для ${targetNick || targetId}`, res.newPass);
-        await syncAllData(false);
-      } else {
-        alert(res.error || 'Ошибка сброса пароля');
+    // Приглашения. Коды не записываются в очередь, адрес, историю или хранилище.
+    const invitations=(()=>{
+      const el=id=>document.getElementById(id);
+      const box=el('hqInvites'),text=el('ivMessage'),single=el('ivSingle');
+      const group=el('ivGroup'),names=el('ivNames'),notice=el('ivFeedback');
+      let batch=null,stage='',busy=false,copying=false,version=0,dirty=false,handled=false;
+      function context(){
+        const url=new URL(HQ.link('./'),location.href);
+        const slug=url.searchParams.get('hq');
+        if(!currentOfficer?.isOfficer||!slug||!/^https?:$/.test(url.protocol))throw new Error('Дождитесь загрузки штаба и проверьте подключение.');
+        url.search='';url.hash='';url.searchParams.set('hq',slug);
+        return {slug,href:url.href,name:HQ.name};
       }
-    }
-
-    function showPassModal(title, pass) {
-      document.getElementById('passModalTitle').textContent = title;
-      document.getElementById('passModalCodeBox').textContent = pass;
-      document.getElementById('passcodeNoticeModal').classList.remove('hidden');
-    }
-
-    function copyGeneratedPasscode() {
-      const code = document.getElementById('passModalCodeBox').textContent.trim();
-      navigator.clipboard.writeText(code);
-      document.getElementById('passcodeNoticeModal').classList.add('hidden');
-      showToast('Код скопирован в буфер обмена!');
-    }
+      function clearMessage(){
+        ++version;
+        text.value='';single.value='';notice.textContent='';notice.className='';
+        el('ivManual').hidden=true;handled=false;setCopying(false);
+      }
+      function setCopying(value){
+        copying=value;
+        for(const id of ['ivCopy','ivOnly','ivShare','ivNext'])el(id).disabled=value;
+      }
+      function page(which,title,meta){
+        stage=which;
+        for(const id of ['ivInput','ivReady','ivResult','ivDone'])el(id).hidden=which!==id;
+        el('inviteTitle').textContent=title;el('ivMeta').textContent=meta;
+        el('ivError').textContent='';
+        el('ivExcluded').hidden=!(batch?.excluded.length&&['ivReady','ivDone'].includes(which));
+        const bar=el('ivProgress');
+        bar.hidden=!batch||!batch.items.length;
+        if(!bar.hidden){bar.max=batch.items.length;bar.value=batch.i}
+        if(!box.open)box.showModal();
+        box.scrollTop=0;el('inviteTitle').focus({preventScroll:true});
+      }
+      function sizeMessage(){
+        if(stage!=='ivResult')return;
+        text.style.height='auto';text.style.height=(text.scrollHeight+3)+'px';
+      }
+      window.addEventListener('resize',sizeMessage);
+      function show(player,pass,renewed=false){
+        const {name,slug,href}=context();
+        clearMessage();dirty=true;
+        const nick=player.nick;
+        const progress=batch?' · '+(batch.i+1)+' из '+batch.items.length:'';
+        page('ivResult',renewed?'Новый код · '+nick:'Приглашение · '+nick,
+          (player.playerId?'ID '+player.playerId+' · ':'')+(player.role||'Боец')+' · '+player.alliance+progress);
+        const intro=renewed?nick+', вот новый код для входа в штаб «'+name+'».':nick+', добро пожаловать в штаб «'+name+'»!';
+        text.value=[intro,href,'Код штаба: '+slug,'Личный код: '+pass,'','Открой ссылку, введи только личный код и нажми «Войти в штаб». Никому не передавай свой код.'].join('\n');
+        single.value=pass;
+        el('ivShare').hidden=typeof navigator.share!=='function';
+        el('ivNext').textContent=batch?(batch.i+1===batch.items.length?'Отправлено · завершить':'Отправлено · следующий →'):'Готово · закрыть';
+        sizeMessage();
+      }
+      function selected(field){field.focus();field.select();field.setSelectionRange(0,field.value.length)}
+      async function copy(only){
+        if(copying||stage!=='ivResult'||!single.value)return;
+        const field=only?single:text,token=version;
+        setCopying(true);notice.textContent='';notice.className='';
+        el('ivManual').hidden=true;
+        let ok=false;
+        try{await navigator.clipboard.writeText(field.value);ok=true}
+        catch(_){
+          if(token!==version)return;
+          if(only)el('ivManual').hidden=false;
+          selected(field);
+          try{ok=document.execCommand('copy')===true}catch(_){}
+        }
+        if(token!==version)return;
+        setCopying(false);handled=true;
+        if(ok){
+          if(document.activeElement===field)field.blur();
+          el('ivManual').hidden=true;
+          notice.textContent=only?'Скопирован только личный код.':'Приглашение скопировано. Вставьте его в личный чат игрока.';
+        }else{
+          selected(field);notice.className='manual';
+          notice.textContent='Текст выделен. Нажмите Ctrl+C (на Mac ⌘C) или выберите «Копировать».';
+        }
+      }
+      el('ivCopy').onclick=()=>copy(false);
+      el('ivOnly').onclick=()=>copy(true);
+      el('ivShare').onclick=async()=>{
+        if(copying||stage!=='ivResult'||!text.value)return;
+        const token=version;setCopying(true);notice.className='';notice.textContent='';
+        try{
+          await navigator.share({text:text.value});
+          if(version===token){handled=true;notice.textContent='Проверьте отправку в личном чате.'}
+        }catch(e){
+          if(version===token&&e.name!=='AbortError')notice.textContent='Не удалось открыть отправку. Скопируйте приглашение.';
+        }finally{if(version===token)setCopying(false)}
+      };
+      function reset(){
+        clearMessage();batch=null;stage='';names.value='';el('ivExcluded').querySelector('p').textContent='';
+        for(const id of ['ivStats','ivName','ivIdentity','inviteTitle','ivMeta','ivError'])el(id).textContent='';
+      }
+      function close(){
+        if(busy)return;
+        if(batch&&batch.i<batch.items.length){
+          if(!confirm('Завершить работу со списком? Созданные карточки сохранятся. Очередь и открытое приглашение будут очищены.'))return;
+        }else if(stage==='ivResult'&&!handled&&!confirm('Закрыть приглашение без копирования? Личный код исчезнет из окна.'))return;
+        box.close();reset();
+        if(dirty){
+          dirty=false;
+          syncAllData(false).catch(()=>showToast('Обновите состав, когда появится связь.'));
+        }
+      }
+      el('ivClose').onclick=el('ivFinish').onclick=close;
+      box.oncancel=e=>{e.preventDefault();close()};
+      window.addEventListener('pagehide',()=>{
+        if(box.open)box.close();reset();
+      });
+      window.addEventListener('pageshow',e=>{if(e.persisted&&dirty)location.reload()});
+      function input(){
+        batch=null;el('ivExcluded').open=false;
+        page('ivInput','Добавить бойцов списком',HQ.name+' · до 100 новых игроков');
+        names.focus();
+      }
+      el('ivLaunch').onclick=()=>{
+        if(busy||box.open)return;
+        try{context()}catch(e){showToast(e.message);return}
+        group.disabled=!currentOfficer.isOwner;
+        group.value=group.disabled?currentOfficer.alliance:el('newMemberAlliance').value;
+        input();
+      };
+      el('ivEdit').onclick=input;
+      el('ivPrepare').onclick=()=>{
+        const rows=names.value.split(/\r?\n/).filter(x=>x.trim());
+        const fail=msg=>{el('ivError').textContent=msg};
+        if(!rows.length||rows.length>100)return fail('Вставьте от 1 до 100 строк.');
+        const players=new Set(allPlayersList.map(p=>p.nick.trim().toLowerCase()));
+        const ids=new Set(allPlayersList.map(p=>String(p.playerId||'')).filter(Boolean));
+        const items=[],excluded=[],seen=new Set(),numbers=new Set();
+        for(const [n,line] of rows.entries()){
+          const cols=line.split('\t').map(x=>x.trim());
+          const nick=cols[0],id=cols[1]||'',key=nick.toLowerCase();
+          if(cols.length>2||!nick||nick.length>48||/^[=+@-]|[\u0000-\u001f<>"`\\]/.test(nick)||!/^\d{0,15}$/.test(id)){
+            return fail('Строка '+(n+1)+'. Нужен ник до 48 символов и, по желанию, ID из цифр во втором столбце.');
+          }
+          if(players.has(key)||(id&&ids.has(id))){excluded.push(nick+' — уже в составе');continue}
+          if(seen.has(key)||(id&&numbers.has(id))){excluded.push(nick+' — повтор в списке');continue}
+          seen.add(key);if(id)numbers.add(id);
+          items.push({nick,id});
+        }
+        batch={items,excluded,i:0,sent:0,skipped:[],alliance:group.value};
+        const detail=el('ivExcluded');
+        detail.querySelector('summary').textContent='Исключено из списка — '+excluded.length;
+        detail.querySelector('p').textContent=excluded.join('\n');
+        ready();
+      };
+      function ready(){
+        clearMessage();
+        const q=batch;
+        if(q.i>=q.items.length){
+          page('ivDone',q.items.length?'Список обработан':'Новых бойцов нет',HQ.name+' · '+q.alliance);
+          el('ivStats').textContent='Отправлено по вашим отметкам — '+q.sent+'\nПропущено вручную — '+q.skipped.length+(q.skipped.length?'\n'+q.skipped.join(', '):'');
+          return;
+        }
+        const item=q.items[q.i];
+        page('ivReady','Добавление по списку',HQ.name+' · отправлено по вашим отметкам — '+q.sent);
+        el('ivPosition').textContent='Игрок '+(q.i+1)+' из '+q.items.length;
+        el('ivName').textContent=item.nick;
+        el('ivIdentity').textContent='Боец · '+q.alliance+(item.id?' · ID '+item.id:' · без ID');
+        el('ivEdit').hidden=q.i!==0;
+      }
+      el('ivSkip').onclick=()=>{
+        if(busy||stage!=='ivReady')return;
+        batch.skipped.push(batch.items[batch.i].nick);batch.i++;ready();
+      };
+      el('ivNext').onclick=()=>{
+        if(!batch)return close();
+        if(copying||stage!=='ivResult')return;
+        if(!handled&&!confirm('Отметить приглашение как отправленное? Текст и код будут убраны.'))return;
+        batch.sent++;batch.i++;ready();
+      };
+      function lock(value){
+        busy=value;
+        for(const id of ['ivCreate','ivEdit','ivSkip','ivClose','ivLaunch','addMemberBtn'])el(id).disabled=value;
+        el('ivCreate').textContent=value?'Создаём карточку…':'Создать карточку и приглашение';
+      }
+      async function create(nick,id,alliance,role){
+        if(busy)return;
+        const q=batch;
+        const fail=msg=>{if(q)el('ivError').textContent=msg;else alert(msg)};
+        try{context()}catch(e){fail(e.message);return}
+        lock(true);el('ivError').textContent='';
+        try{
+          const res=await callHarmonyApi({action:'add_member',passcode:getStoredPasscode(),memberNick:nick,memberId:id,memberAlliance:alliance,memberRole:role});
+          if(!res.ok)return fail(res.error||'Не удалось создать карточку.');
+          dirty=true;
+          if(!res.generatedPass)return fail('Карточка создана, но код не получен. Проверьте состав.');
+          if(!q){
+            el('newMemberNick').value='';el('newMemberId').value='';el('newMemberRole').value='Боец';
+          }
+          show(res.player||{nick,playerId:id,role,alliance},res.generatedPass);
+        }catch(e){
+          dirty=true;fail('Нет подтверждения. Проверьте состав перед повторным добавлением.');
+        }finally{lock(false)}
+      }
+      el('ivCreate').onclick=()=>{
+        if(busy||stage!=='ivReady')return;
+        const item=batch.items[batch.i];
+        create(item.nick,item.id,batch.alliance,'Боец');
+      };
+      async function renew(targetId,targetNick){
+        if(busy||box.open)return;
+        const player=findPlayerObj(targetId,targetNick);
+        if(!player)return showToast('Обновите состав.');
+        try{context()}catch(e){showToast(e.message);return}
+        if(!confirm('Выдать новый код для '+player.nick+'? Старый код перестанет работать.'))return;
+        lock(true);
+        try{
+          const result=await callHarmonyApi({action:'regen_pass',passcode:getStoredPasscode(),targetId,targetNick});
+          if(!result.ok||!result.newPass)return alert(result.error||'Не удалось получить новый код.');
+          show(player,result.newPass,true);
+        }catch(e){alert('Не удалось подтвердить замену. Проверьте данные перед повтором.')}
+        finally{lock(false)}
+      }
+      return {create,renew};
+    })();
+    function regenPlayerPass(targetId,targetNick){return invitations.renew(targetId,targetNick)}
 
     async function syncAllData(showSpinner = true) {
       const code = getStoredPasscode();
