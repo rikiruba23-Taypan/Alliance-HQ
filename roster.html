@@ -15,7 +15,7 @@
   </style>
 <link rel="stylesheet" href="portal.css">
 <style>
-/* Alliance HQ 2.1.4 • приглашения */
+/* Alliance HQ 2.1.6 • приглашения */
 html:has(#hqInvites[open]){overflow:hidden}
 #hqInvites{width:min(490px,calc(100vw - 24px));max-width:none;max-height:94vh;max-height:94dvh;overscroll-behavior:contain;overflow:auto;padding:0;margin:auto;color:#f1f7ff;background:linear-gradient(150deg,#142b40 0,#0e1e33 40%,#0b192b);border:1px solid #33526a;border-radius:20px;box-shadow:0 22px 80px #010711ba;font:14px/1.48 system-ui,sans-serif;color-scheme:dark}
 #hqInvites::backdrop{background:#020915bf;backdrop-filter:blur(5px)}
@@ -36,6 +36,8 @@ html:has(#hqInvites[open]){overflow:hidden}
 #hqInvites label{font-size:13px;color:#c5dbed;display:block;margin-top:15px;font-weight:600}
 #hqInvites textarea,#hqInvites input,#hqInvites select,.ivBox{width:100%;border:1px solid #324e6b;background:#081526;color:#edf5ff;display:block;font:15px/1.5 system-ui,sans-serif;border-radius:12px;padding:12px;margin-top:6px;resize:vertical;overflow-wrap:anywhere}
 #hqInvites #ivMessage{font-size:14px;line-height:1.55;min-height:140px;white-space:pre-wrap;word-break:break-word}
+#hqInvites .ivCopyRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+#hqInvites .ivCopyRow button{margin:0;min-width:0;font-size:clamp(12px,3.5vw,14px);line-height:1.35;padding:10px 3px;text-align:center}
 .ivRow{align-items:stretch;flex-wrap:wrap}
 #hqInvites .ivRow button{flex:1 1 130px;font-size:13px}
 #hqInvites #ivNext{background:transparent;border:0;color:var(--hq,#8dd9ff)}
@@ -52,6 +54,33 @@ html:has(#hqInvites[open]){overflow:hidden}
 #ivExcluded p,#ivStats{white-space:pre-line}
 #hqInvites [hidden]{display:none!important}
 @media(max-width:360px){#hqInvites .ivRow button{flex-basis:100%;margin-top:6px}.ivRow{gap:0}}
+@media(max-width:359px){#hqInvites .ivCopyRow{grid-template-columns:minmax(0,45fr) minmax(0,55fr)}}
+#hqInvites #ivHelp{margin:13px 0 10px}
+#ivSheet{max-height:clamp(178px,35vh,264px);overflow:auto;border:1px solid #35516e;border-radius:12px;background:#081526;scroll-padding-top:38px}
+#ivSheet table{table-layout:fixed;border-collapse:separate;border-spacing:0;width:100%;min-width:0;text-align:left}
+#ivSheet th{position:sticky;top:0;z-index:1;padding:8px 10px;background:#19334c;color:#dcefff;font-size:13px}
+#ivSheet th:first-child{width:55%;padding-left:35px}
+#ivSheet td{padding:0;position:relative;border-top:1px solid #233b53}
+#ivSheet td+td,#ivSheet th+th{border-left:1px solid #2e4760}
+#ivSheet td span{position:absolute;inset:0 auto 0 2px;display:grid;place-items:center;width:27px;font:11px system-ui;color:#809bb2;pointer-events:none}
+#hqInvites #ivSheet input{min-width:0;font-size:16px;margin:0;line-height:22px;padding:10px 9px;height:44px;border-radius:0;border:0;background:transparent;outline-offset:-2px;font-variant-numeric:tabular-nums}
+#hqInvites #ivSheet td:first-child input{padding-left:34px}
+#hqInvites #ivSheet input::placeholder{color:#748da5;font-size:13px}
+#hqInvites #ivSheet input:focus{outline:2px solid #85ddff;background:#173147}
+#hqInvites #ivSheet input[aria-invalid=true]{outline:2px solid #ffb57c;background:#382728}
+#ivGridError:not(:empty){margin:8px 0;color:#ffcb9f;font-size:13px}
+.ivGridTools{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:6px;color:#b5c9dd;font-size:13px}
+#hqInvites #ivAddRow{background:transparent;border:0;color:#8dd9ff;width:auto;min-height:40px;font-size:13px;padding:6px 2px;margin:0}
+#hqInvites #ivAddRow:hover{text-decoration:underline}
+#ivCount{margin-left:auto}
+#hqInvites #ivInput label{margin-top:5px}
+#hqInvites #ivSheet input:not(:focus){text-overflow:ellipsis}
+@media(max-width:360px){
+  #hqInvites #ivSheet input:not(:focus){font-size:14px}
+  #ivSheet td span{width:21px;left:1px;font-size:10px}
+  #hqInvites #ivSheet td:first-child input{padding-left:24px;padding-right:4px}
+  #ivSheet th:first-child{padding-left:24px}
+}
 
 </style></head>
 <body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 selection:bg-sky-500 selection:text-white">
@@ -509,13 +538,22 @@ html:has(#hqInvites[open]){overflow:hidden}
       <p id="ivMeta"></p>
       <progress id="ivProgress" hidden aria-label="Обработано игроков"></progress>
       <section id="ivInput" hidden>
-        <label for="ivNames">Ники новых бойцов</label>
-        <textarea id="ivNames" rows="6" placeholder="Северный ветер&#10;Астра&#10;Ледокол" spellcheck="false" autocomplete="off"></textarea>
-        <p>Один ник на строку. Можно вставить два столбца из таблицы — ник и игровой ID. Без заголовков и личных кодов.</p>
+        <p id="ivHelp">Введите игроков по одному или вставьте сразу два столбца из таблицы. ID можно оставить пустым.</p>
+        <div id="ivSheet">
+          <table aria-label="Новые бойцы" aria-describedby="ivHelp">
+            <thead><tr><th scope="col">Ник</th><th scope="col">ID</th></tr></thead>
+            <tbody id="ivRows"></tbody>
+          </table>
+        </div>
+        <div id="ivGridError" role="alert"></div>
+        <div class="ivGridTools">
+          <button id="ivAddRow" type="button">＋ Добавить строку</button>
+          <span id="ivCount" aria-live="polite"></span>
+        </div>
         <label for="ivGroup">Подразделение для всего списка</label>
         <select id="ivGroup"><option>Основа</option><option>Академия</option></select>
         <button type="button" id="ivPrepare" class="ivPrimary">Проверить список</button>
-        <p>Проверка не создаёт карточки. Очередь хранится до закрытия окна.</p>
+        <p>Карточки создаются по одной после проверки. При закрытии окна список очищается.</p>
       </section>
       <section id="ivReady" hidden>
         <div class="ivBox"><small id="ivPosition"></small><strong id="ivName"></strong><p id="ivIdentity"></p></div>
@@ -526,10 +564,13 @@ html:has(#hqInvites[open]){overflow:hidden}
         <label for="ivMessage">Сообщение игроку</label>
         <textarea id="ivMessage" rows="7" readonly spellcheck="false" autocomplete="off"></textarea>
         <p class="ivPrivacy">Отправьте только этому игроку в личные сообщения.</p>
-        <button id="ivCopy" type="button" class="ivPrimary">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4q0-1-1-1H5q-2 0-2 2v9q0 1 1 1h1"/></svg>Скопировать приглашение
+        <div class="ivCopyRow">
+          <button id="ivCopy" type="button" class="ivPrimary"><span>Скопировать<br>приглашение</span></button>
+          <button id="ivOnly" type="button"><span>Скопировать<br>только личный код</span></button>
+        </div>
+        <button id="ivShare" type="button" hidden>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></svg>Поделиться…
         </button>
-        <div class="ivRow"><button id="ivShare" type="button" hidden>Поделиться…</button><button id="ivOnly" type="button">Только личный код</button></div>
         <div id="ivManual" hidden><label for="ivSingle">Личный код для копирования</label><input type="text" id="ivSingle" readonly autocomplete="off" spellcheck="false"></div>
         <div id="ivFeedback" role="status"></div>
         <button type="button" id="ivNext"></button>
@@ -1334,7 +1375,7 @@ html:has(#hqInvites[open]){overflow:hidden}
     const invitations=(()=>{
       const el=id=>document.getElementById(id);
       const box=el('hqInvites'),text=el('ivMessage'),single=el('ivSingle');
-      const group=el('ivGroup'),names=el('ivNames'),notice=el('ivFeedback');
+      const group=el('ivGroup'),grid=el('ivRows'),notice=el('ivFeedback');
       let batch=null,stage='',busy=false,copying=false,version=0,dirty=false,handled=false;
       function context(){
         const url=new URL(HQ.link('./'),location.href);
@@ -1377,7 +1418,7 @@ html:has(#hqInvites[open]){overflow:hidden}
         page('ivResult',renewed?'Новый код · '+nick:'Приглашение · '+nick,
           (player.playerId?'ID '+player.playerId+' · ':'')+(player.role||'Боец')+' · '+player.alliance+progress);
         const intro=renewed?nick+', вот новый код для входа в штаб «'+name+'».':nick+', добро пожаловать в штаб «'+name+'»!';
-        text.value=[intro,href,'Код штаба: '+slug,'Личный код: '+pass,'','Открой ссылку, введи только личный код и нажми «Войти в штаб». Никому не передавай свой код.'].join('\n');
+        text.value=[intro,href,'Код штаба: '+slug,'Личный код: '+pass,'','Открой ссылку. Если код штаба не подставился автоматически, введи его вручную. Затем введи личный код и нажми «Войти в штаб». Личный код никому не передавай.'].join('\n');
         single.value=pass;
         el('ivShare').hidden=typeof navigator.share!=='function';
         el('ivNext').textContent=batch?(batch.i+1===batch.items.length?'Отправлено · завершить':'Отправлено · следующий →'):'Готово · закрыть';
@@ -1421,11 +1462,12 @@ html:has(#hqInvites[open]){overflow:hidden}
         }finally{if(version===token)setCopying(false)}
       };
       function reset(){
-        clearMessage();batch=null;stage='';names.value='';el('ivExcluded').querySelector('p').textContent='';
+        clearMessage();batch=null;stage='';grid.replaceChildren();clearGridError();el('ivExcluded').querySelector('p').textContent='';
         for(const id of ['ivStats','ivName','ivIdentity','inviteTitle','ivMeta','ivError'])el(id).textContent='';
       }
       function close(){
         if(busy)return;
+        if(stage==='ivInput'&&Array.from(grid.querySelectorAll('input')).some(f=>f.value.trim())&&!confirm('Закрыть окно и очистить введённые строки?'))return;
         if(batch&&batch.i<batch.items.length){
           if(!confirm('Завершить работу со списком? Созданные карточки сохранятся. Очередь и открытое приглашение будут очищены.'))return;
         }else if(stage==='ivResult'&&!handled&&!confirm('Закрыть приглашение без копирования? Личный код исчезнет из окна.'))return;
@@ -1441,10 +1483,93 @@ html:has(#hqInvites[open]){overflow:hidden}
         if(box.open)box.close();reset();
       });
       window.addEventListener('pageshow',e=>{if(e.persisted&&dirty)location.reload()});
+      const limit=100,gridError=el('ivGridError');
+      const cell=(i,col)=>grid.rows[i].cells[col].querySelector('input');
+      const value=(i,col)=>cell(i,col).value.trim();
+      function ensureRows(n){
+        while(grid.rows.length<Math.min(n,limit)){
+          const row=grid.insertRow(),number=row.sectionRowIndex+1;
+          for(let col=0;col<2;col++){
+            const td=row.insertCell(),field=document.createElement('input');
+            if(!col){
+              const num=document.createElement('span');
+              num.textContent=number;num.setAttribute('aria-hidden','true');td.append(num);
+            }else field.inputMode='numeric';
+            field.type='text';field.autocomplete='off';field.spellcheck=false;
+            field.setAttribute('aria-label',(col?'ID':'Ник')+', строка '+number);
+            field.setAttribute('autocapitalize','off');
+            field.enterKeyHint=col&&number===limit?'done':'next';
+            if(number===1)field.placeholder=col?'123456789':'Ник игрока';
+            td.append(field);
+          }
+        }
+      }
+      function clearGridError(){
+        gridError.textContent='';
+        grid.querySelector('[aria-invalid]')?.removeAttribute('aria-invalid');
+      }
+      function gridFail(message,field){
+        clearGridError();
+        if(field){field.setAttribute('aria-invalid','true');field.focus()}
+        gridError.textContent=message;
+        gridError.scrollIntoView({block:'nearest'});
+      }
+      function refreshGrid(){
+        clearGridError();
+        let count=0;
+        for(let i=0;i<grid.rows.length;i++)if(value(i,0)||value(i,1))count++;
+        el('ivCount').textContent=count+' из '+limit;
+        el('ivAddRow').hidden=grid.rows.length>=limit;
+      }
+      function jump(i,col){
+        if(i>=limit){el('ivPrepare').focus();return}
+        ensureRows(i+1);refreshGrid();
+        const field=cell(i,col);
+        field.focus({preventScroll:true});field.scrollIntoView({block:'nearest'});
+      }
+      el('ivAddRow').onclick=()=>jump(grid.rows.length,0);
+      grid.oninput=refreshGrid;
+      grid.onkeydown=e=>{
+        if(e.key!=='Enter'||e.isComposing||!e.target.matches('input'))return;
+        e.preventDefault();
+        const td=e.target.parentElement;
+        jump(td.parentElement.sectionRowIndex+td.cellIndex,1-td.cellIndex);
+      };
+      // Сначала проверяем весь диапазон, чтобы не вставить часть списка.
+      grid.onpaste=e=>{
+        if(!e.target.matches('input'))return;
+        const raw=e.clipboardData?.getData('text/plain');
+        if(!raw||!/[\r\n\t]/.test(raw))return;
+        e.preventDefault();
+        const td=e.target.parentElement,start=td.parentElement.sectionRowIndex,col=td.cellIndex;
+        const rows=raw.replace(/\r\n?/g,'\n').replace(/\n+$/,'').split('\n').map(line=>line.split('\t').map(s=>s.trim()));
+        if(rows.some(r=>r.length>2-col))return gridFail(col?'Вставьте оба столбца в ячейку «Ник».':'Выберите только два столбца — ник и ID.');
+        if(rows.length>1&&rows[0].length===2&&/^ник$/i.test(rows[0][0])&&/^id$/i.test(rows[0][1]))rows.shift();
+        if(start+rows.length>limit)return gridFail('В таблице не больше 100 строк. С этой строки поместится ещё '+(limit-start)+'.');
+        const pair=rows.some(r=>r.length===2);
+        const updates=[];
+        let overwrite=false;
+        rows.forEach((r,k)=>{
+          const i=start+k;
+          // Пустое значение во втором столбце не сдвигает следующие ID.
+          if(pair&&r.length===1)r.push('');
+          if(!col&&!pair&&i<grid.rows.length&&value(i,0)&&value(i,0)!==r[0]&&value(i,1))r.push('');
+          r.forEach((v,j)=>{
+            const old=i<grid.rows.length?value(i,col+j):'';
+            if(old&&old!==v)overwrite=true;
+            updates.push([i,col+j,v]);
+          });
+        });
+        if(overwrite&&!confirm('Заменить заполненные ячейки? Если у нового ника нет ID, прежний ID будет очищен.'))return;
+        ensureRows(start+rows.length);
+        for(const [i,c,v] of updates)cell(i,c).value=v;
+        refreshGrid();
+      };
       function input(){
         batch=null;el('ivExcluded').open=false;
+        ensureRows(5);refreshGrid();
         page('ivInput','Добавить бойцов списком',HQ.name+' · до 100 новых игроков');
-        names.focus();
+        el('ivSheet').scrollTop=0;
       }
       el('ivLaunch').onclick=()=>{
         if(busy||box.open)return;
@@ -1455,22 +1580,26 @@ html:has(#hqInvites[open]){overflow:hidden}
       };
       el('ivEdit').onclick=input;
       el('ivPrepare').onclick=()=>{
-        const rows=names.value.split(/\r?\n/).filter(x=>x.trim());
-        const fail=msg=>{el('ivError').textContent=msg};
-        if(!rows.length||rows.length>100)return fail('Вставьте от 1 до 100 строк.');
+        clearGridError();
         const players=new Set(allPlayersList.map(p=>p.nick.trim().toLowerCase()));
         const ids=new Set(allPlayersList.map(p=>String(p.playerId||'')).filter(Boolean));
         const items=[],excluded=[],seen=new Set(),numbers=new Set();
-        for(const [n,line] of rows.entries()){
-          const cols=line.split('\t').map(x=>x.trim());
-          const nick=cols[0],id=cols[1]||'',key=nick.toLowerCase();
-          if(cols.length>2||!nick||nick.length>48||/^[=+@-]|[\u0000-\u001f<>"`\\]/.test(nick)||!/^\d{0,15}$/.test(id)){
-            return fail('Строка '+(n+1)+'. Нужен ник до 48 символов и, по желанию, ID из цифр во втором столбце.');
-          }
+        for(let n=0;n<grid.rows.length;n++){
+          const nick=value(n,0),id=value(n,1),key=nick.toLowerCase();
+          if(!nick&&!id)continue;
+          const line='Строка '+(n+1)+'. ';
+          if(!nick)return gridFail(line+'Укажите ник для этого ID.',cell(n,0));
+          if(nick.length>48||/^[=+@-]|[\u0000-\u001f<>"`\\]/.test(nick))return gridFail(line+'Проверьте символы в нике. Максимум 48 символов.',cell(n,0));
+          if(!/^\d{0,15}$/.test(id))return gridFail(line+'ID должен содержать до 15 цифр без пробелов.',cell(n,1));
           if(players.has(key)||(id&&ids.has(id))){excluded.push(nick+' — уже в составе');continue}
           if(seen.has(key)||(id&&numbers.has(id))){excluded.push(nick+' — повтор в списке');continue}
           seen.add(key);if(id)numbers.add(id);
           items.push({nick,id});
+        }
+        if(!items.length&&!excluded.length)return gridFail('Введите ник хотя бы одного бойца.',cell(0,0));
+        if(!items.length){
+          gridFail('Все игроки уже есть в составе. Проверьте ники и ID.');
+          return;
         }
         batch={items,excluded,i:0,sent:0,skipped:[],alliance:group.value};
         const detail=el('ivExcluded');
